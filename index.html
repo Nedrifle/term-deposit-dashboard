@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>定期預金 利息ダッシュボード</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v39.css" />
+  <link rel="stylesheet" href="style-v40.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v39 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v40 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -22,6 +22,7 @@
       <a href="#dashboard" data-view-link="dashboard">概要</a>
       <a href="#active" data-view-link="active">運用中 <span id="activeNavCount">0</span></a>
       <a href="#matured" data-view-link="matured">満期済み <span id="maturedNavCount">0</span></a>
+      <a href="#savings" data-view-link="savings">普通預金利息</a>
       <a href="#fx" data-view-link="fx">FX</a>
       <a href="#fx-details" data-view-link="fx-details">為替差損益明細</a>
     </div>
@@ -97,12 +98,12 @@
       <article class="summary-card featured">
         <span>今日の合計利息</span>
         <strong id="todayInterest">¥0</strong>
-        <small id="todayInterestGross">税引前 ¥0</small>
+        <small id="todayInterestGross">税引前（定期のみ）¥0</small>
       </article>
       <article class="summary-card">
         <span>今月の累計利息</span>
         <strong id="monthInterest">¥0</strong>
-        <small id="monthInterestGross">税引前 ¥0</small>
+        <small id="monthInterestGross">税引前（定期のみ）¥0</small>
       </article>
       <article class="summary-card">
         <span>運用中の定期</span>
@@ -167,7 +168,7 @@
         <h3 id="monthlyYieldTitle">月ごとの実運用利回り（年率換算）</h3>
         <div class="toolbar"><label for="yieldCurrency">通貨</label><select id="yieldCurrency"><option value="JPY">JPY</option><option value="USD">USD</option><option value="all" selected>合計</option></select></div>
         <p id="yieldCurrencyNote" class="daily-breakdown"></p>
-        <p class="daily-breakdown">年率換算利回り＝（税引後預金利息＋預金の確定為替差損益＋ヘッジ実現損益）÷運用預金平均残高×365÷集計日数×100（単利換算）。年度・保有者に連動し、グラフの損益種類フィルターには連動しません。表は横にスクロールできます。</p>
+        <p class="daily-breakdown">年率換算利回り＝（税引後定期預金利息＋預金の確定為替差損益＋ヘッジ実現損益）÷運用預金平均残高×365÷集計日数×100（単利換算）。年度・保有者に連動し、グラフの損益種類フィルターには連動しません。表は横にスクロールできます。</p>
         <div class="monthly-profit-scroll" tabindex="0" role="region" aria-label="月ごとの実運用利回りと内訳" aria-describedby="monthlyYieldNote">
           <table class="monthly-profit-table monthly-yield-table">
             <caption id="monthlyYieldCaption" class="visually-hidden">月別年率換算利回りと計算内訳</caption>
@@ -177,14 +178,14 @@
         </div>
         <details id="monthlyYieldNote" class="monthly-yield-note">
           <summary>計算方法・集計対象</summary>
-          <p>平均残高＝各日の運用預金元本の円換算額合計÷集計日数。外貨元本は預入時レートで換算し、預入日は含め、満期日は含めません。FX証拠金・余剰資金は含めません。</p>
+          <p>普通預金は残高を登録していないため、利息・残高ともこの利回り表には含めません。平均残高＝各日の定期預金元本の円換算額合計÷集計日数。外貨元本は預入時レートで換算し、預入日は含め、満期日は含めません。FX証拠金・余剰資金は含めません。</p>
           <p>過去の月はその月の全日数、当月は今日までの日数で年率換算します。年率換算の1年は365日固定です。預金の確定為替損益は満期日、ヘッジ実現損益は登録月の月末日に計上します。未円転の預金・評価損益・FX未実現損益・年月未分類の引き継ぎ額は含めません。</p>
           <p>未到来の月と平均残高0の月の利回りは「—」と表示します。表は横にスクロールできます。</p>
         </details>
       </div>
       <div class="monthly-profit">
         <h3 id="monthlyProfitTitle">月ごとの損益（利息分）</h3>
-        <p id="monthlyProfitNote" class="daily-breakdown">損益種類フィルターにかかわらず、税引後利息の全額を表示します。税引後・円換算。実績は今日まで、予測は明日以降の登録済み預金から計算します。預金の為替差損益とFXタブの損益は、この利息表には含みません。外貨利息は満期後も預入時レートで円換算します。円転時との差額は確定為替差損益に含めます。</p>
+        <p id="monthlyProfitNote" class="daily-breakdown">定期利息と登録した普通預金利息を合算します。普通預金利息は税引後受取額を登録月の月末に計上し、税引前表示には含めません。損益種類フィルターにかかわらず、税引後利息の全額を表示します。税引後・円換算。実績は今日まで、予測は明日以降の登録済み預金から計算します。預金の為替差損益とFXタブの損益は、この利息表には含みません。外貨利息は満期後も預入時レートで円換算します。円転時との差額は確定為替差損益に含めます。</p>
         <div class="monthly-profit-scroll" tabindex="0" role="region" aria-label="月ごとの損益表" aria-describedby="monthlyProfitNote">
           <table class="monthly-profit-table">
             <caption id="monthlyProfitCaption" class="visually-hidden">選択年の月別税引後利息の実績と予測</caption>
@@ -205,8 +206,8 @@
           <label>
             表示
             <select id="taxMode">
-              <option value="net">税引後</option>
-              <option value="gross">税引前</option>
+              <option value="net">税引後（定期＋普通）</option>
+              <option value="gross">税引前（定期のみ）</option>
             </select>
           </label>
         </div>
@@ -236,6 +237,31 @@
       <div id="depositList" class="deposit-list"></div>
       <p id="emptyMessage" class="empty-message">まだ定期預金が登録されていません。</p>
     </section>
+    </section>
+
+    <section id="savingsView" class="app-view" hidden>
+      <section class="panel view-content-panel">
+        <div class="panel-heading">
+          <div><p class="view-eyebrow">普通預金</p><h2>普通預金利息の登録</h2></div>
+          <button id="addSavingsBankButton" class="secondary-button" type="button">＋ 金融機関を追加</button>
+        </div>
+        <p id="savingsEditingScope" class="daily-breakdown"></p>
+        <p class="daily-breakdown">税引後の受取利息を円で入力してください。金融機関ごとに2026年1月から登録できます。一覧は全保有者で共通です。</p>
+        <div class="fx-ledger-summary">
+          <div><span>表示年の登録利息合計</span><strong id="savingsRegisteredYear">¥0</strong></div>
+          <div><span>全登録年の利息合計</span><strong id="savingsRegisteredTotal">¥0</strong></div>
+        </div>
+        <div class="toolbar"><label for="savingsYear">表示年</label><select id="savingsYear"></select></div>
+        <p class="daily-breakdown">登録月の月末日に計上し、概要の税引後利息・累計損益・月別利息表に反映します。未来の登録月は予測として反映します。税引前額と普通預金残高は登録しないため、税引前表示・運用利回り表には含めません。表は横・縦にスクロールできます。</p>
+        <p id="savingsBankEmpty" class="empty-message">保有者を選び「金融機関を追加」すると、年月×金融機関の表に入力できます。</p>
+        <div class="fx-ledger-scroll" role="region" aria-label="年月別・金融機関別の普通預金利息" tabindex="0">
+          <table class="fx-ledger-table">
+            <caption class="visually-hidden">普通預金利息の月別・金融機関別入力表（税引後・円）</caption>
+            <thead id="savingsLedgerHead"></thead><tbody id="savingsLedgerBody"></tbody><tfoot id="savingsLedgerFoot"></tfoot>
+          </table>
+        </div>
+        <p id="savingsSaveStatus" class="daily-breakdown" role="status" aria-live="polite"></p>
+      </section>
     </section>
 
     <section id="fxView" class="app-view" hidden>
@@ -437,6 +463,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v39.js"></script>
+  <script src="app-v40.js"></script>
 </body>
 </html>

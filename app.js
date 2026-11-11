@@ -4,6 +4,7 @@ const FX_HEDGE_STORAGE_KEY = "term-deposit-fx-hedge-v1";
 const OWNERS_STORAGE_KEY = "term-deposit-owners-v1";
 const OWNER_SETTINGS_KEY = "term-deposit-owner-settings-v1";
 const FX_LEDGER_STORAGE_KEY = "term-deposit-fx-ledger-v1";
+const SAVINGS_LEDGER_STORAGE_KEY = "term-deposit-savings-ledger-v1";
 const DEFAULT_OWNER_ID = "self";
 let owners = loadOwners();
 let selectedOwnerId = localStorage.getItem("term-deposit-selected-owner-v1") || "all";
@@ -11,6 +12,8 @@ if (selectedOwnerId !== "all" && !owners.some(owner => owner.id === selectedOwne
 let ownerSettings = loadOwnerSettings();
 let fxLedger = loadFxLedger();
 let fxYear = Math.max(2026, new Date().getFullYear());
+let savingsLedger = loadSavingsLedger();
+let savingsYear = Math.max(2026, new Date().getFullYear());
 const SURPLUS_TAX_RATE = 20.315;
 const SUPPORTED_FOREIGN_CURRENCY = "USD";
 const PROFIT_SERIES = [
@@ -29,7 +32,7 @@ let yieldCurrency = localStorage.getItem(YIELD_CURRENCY_STORAGE_KEY) || "all";
 if (!["JPY", "USD", "all"].includes(yieldCurrency)) yieldCurrency = "all";
 const PROFIT_SELECTION_KEY = "term-deposit-profit-selection-v1";
 let selectedProfitKeys = loadProfitSelection();
-const APP_VIEWS = new Set(["dashboard", "active", "matured", "fx-details", "fx"]);
+const APP_VIEWS = new Set(["dashboard", "active", "matured", "fx-details", "fx", "savings"]);
 let currentView = viewFromHash();
 const state = {
   deposits: loadDeposits(),
@@ -281,6 +284,164 @@ function removeFxCompany(company) {
   saveFxLedger(); renderFxLedger();
 }
 
+function loadSavingsLedger() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVINGS_LEDGER_STORAGE_KEY));
+    if (saved?.version === 1 && Array.isArray(saved.banks) && saved.byOwner && typeof saved.byOwner === "object") return saved;
+  } catch (e) {}
+  return { version: 1, banks: [], byOwner: {} };
+}
+
+function savingsOwnerData(ownerId, create = false) {
+  if (create && !savingsLedger.byOwner[ownerId]) savingsLedger.byOwner[ownerId] = { interest: {} };
+  return savingsLedger.byOwner[ownerId] || { interest: {} };
+}
+
+function savingsCellValue(month, bankId) {
+  return fxScopeOwners().reduce((sum, owner) => sum + (Number(savingsOwnerData(owner.id).interest[month]?.[bankId]) || 0), 0);
+}
+
+function savingsMonthValue(month) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2026) return 0;
+  return fxScopeOwners().reduce((sum, owner) => sum + Object.values(savingsOwnerData(owner.id).interest[month] || {}).reduce((bankSum, value) => bankSum + (Number(value) || 0), 0), 0);
+}
+
+function savingsInterestOn(date) {
+  const day = dateAtMidnight(date);
+  const monthEnd = new Date(day.getFullYear(), day.getMonth() + 1, 0);
+  if (day.getTime() !== monthEnd.getTime()) return 0;
+  return savingsMonthValue(`${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}`);
+}
+
+function saveSavingsLedger() {
+  localStorage.setItem(SAVINGS_LEDGER_STORAGE_KEY, JSON.stringify(savingsLedger));
+}
+
+function storeSavingsCell(month, bankId, value) {
+  if (selectedOwnerId === "all" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2026 || !savingsLedger.banks.some(bank => bank.id === bankId) || !Number.isFinite(value)) return false;
+  const data = savingsOwnerData(selectedOwnerId, true);
+  if (!data.interest[month]) data.interest[month] = {};
+  data.interest[month][bankId] = value;
+  saveSavingsLedger();
+  return true;
+}
+
+function refreshSavingsTotals() {
+  let total = 0;
+  for (let month = 1; month <= 12; month++) {
+    const value = savingsMonthValue(`${savingsYear}-${String(month).padStart(2, "0")}`);
+    total += value;
+    document.querySelector(`#savingsMonthTotal-${month}`).textContent = formatYen(value);
+  }
+  savingsLedger.banks.forEach((bank, index) => {
+    let value = 0;
+    for (let month = 1; month <= 12; month++) value += savingsCellValue(`${savingsYear}-${String(month).padStart(2, "0")}`, bank.id);
+    document.querySelector(`#savingsBankTotal-${index}`).textContent = formatYen(value);
+  });
+  document.querySelector("#savingsYearTotal").textContent = formatYen(total);
+  document.querySelector("#savingsRegisteredYear").textContent = formatYen(total);
+  const months = new Set(fxScopeOwners().flatMap(owner => Object.keys(savingsOwnerData(owner.id).interest)));
+  document.querySelector("#savingsRegisteredTotal").textContent = formatYen([...months].reduce((sum, month) => sum + savingsMonthValue(month), 0));
+}
+
+function setSavingsSaveStatus(message, error = false) {
+  const status = document.querySelector("#savingsSaveStatus");
+  status.textContent = message;
+  status.classList.toggle("negative", error);
+}
+
+function handleSavingsInput(input, month, bankId) {
+  const value = parseFxAmount(input.value);
+  input.setAttribute("aria-invalid", value === null ? "true" : "false");
+  if (value === null) {
+    setSavingsSaveStatus("数値を入力してください。入力途中・不正な値は保存されません。", true);
+    return;
+  }
+  if (!storeSavingsCell(month, bankId, value)) return;
+  refreshSavingsTotals();
+  renderSummary(); renderProfitChart(); renderChart();
+  setSavingsSaveStatus("保存しました（この端末内に自動保存）");
+}
+
+function renderSavingsLedger() {
+  const aggregate = selectedOwnerId === "all";
+  const storedYears = Object.values(savingsLedger.byOwner).flatMap(data => Object.keys(data.interest).map(month => Number(month.slice(0, 4)))).filter(year => Number.isInteger(year) && year >= 2026 && year <= 9999);
+  const maxYear = Math.max(2026, new Date().getFullYear(), savingsYear, ...storedYears);
+  const selector = document.querySelector("#savingsYear");
+  selector.replaceChildren(...Array.from({ length: Math.min(9999, maxYear + 1) - 2026 + 1 }, (_, index) => new Option(`${2026 + index}年`, String(2026 + index))));
+  selector.value = String(savingsYear);
+  document.querySelector("#savingsEditingScope").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : `${ownerName(selectedOwnerId)}さんの普通預金利息を入力できます。入力内容は自動保存されます。`;
+  document.querySelector("#addSavingsBankButton").disabled = aggregate;
+  document.querySelector("#savingsBankEmpty").hidden = savingsLedger.banks.length > 0;
+  const head = document.querySelector("#savingsLedgerHead"), body = document.querySelector("#savingsLedgerBody"), foot = document.querySelector("#savingsLedgerFoot");
+  head.replaceChildren(); body.replaceChildren(); foot.replaceChildren();
+  const header = document.createElement("tr");
+  const monthHeading = document.createElement("th"); monthHeading.scope = "col"; monthHeading.textContent = "年月"; header.appendChild(monthHeading);
+  savingsLedger.banks.forEach(bank => {
+    const th = document.createElement("th"); th.scope = "col";
+    const name = document.createElement("span"); name.textContent = bank.name; th.appendChild(name);
+    if (!aggregate) {
+      const actions = document.createElement("div"); actions.className = "fx-company-actions";
+      const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "名前変更"; rename.className = "secondary-button"; rename.setAttribute("aria-label", `${bank.name}の名前を変更`);
+      rename.addEventListener("click", () => renameSavingsBank(bank));
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "削除"; remove.className = "danger-button"; remove.setAttribute("aria-label", `${bank.name}を削除`);
+      remove.addEventListener("click", () => removeSavingsBank(bank));
+      actions.append(rename, remove); th.appendChild(actions);
+    }
+    header.appendChild(th);
+  });
+  const totalHeading = document.createElement("th"); totalHeading.scope = "col"; totalHeading.textContent = "月合計"; header.appendChild(totalHeading); head.appendChild(header);
+  for (let month = 1; month <= 12; month++) {
+    const key = `${savingsYear}-${String(month).padStart(2, "0")}`;
+    const row = document.createElement("tr");
+    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${savingsYear}年${month}月`; row.appendChild(label);
+    savingsLedger.banks.forEach(bank => {
+      const td = document.createElement("td");
+      if (aggregate) td.textContent = formatYen(savingsCellValue(key, bank.id));
+      else {
+        const input = document.createElement("input"); input.type = "text"; input.inputMode = "text"; input.spellcheck = false; input.autocapitalize = "off";
+        input.value = savingsOwnerData(selectedOwnerId).interest[key]?.[bank.id] ?? ""; input.placeholder = "0";
+        input.setAttribute("aria-label", `${savingsYear}年${month}月 ${bank.name}の普通預金利息（税引後・円）`);
+        input.addEventListener("input", () => handleSavingsInput(input, key, bank.id)); td.appendChild(input);
+      }
+      row.appendChild(td);
+    });
+    const total = document.createElement("td"); total.id = `savingsMonthTotal-${month}`; row.appendChild(total); body.appendChild(row);
+  }
+  const footer = document.createElement("tr");
+  const label = document.createElement("th"); label.scope = "row"; label.textContent = "年合計"; footer.appendChild(label);
+  savingsLedger.banks.forEach((bank, index) => { const td = document.createElement("td"); td.id = `savingsBankTotal-${index}`; footer.appendChild(td); });
+  const total = document.createElement("td"); total.id = "savingsYearTotal"; footer.appendChild(total); foot.appendChild(footer);
+  setSavingsSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。");
+  refreshSavingsTotals();
+}
+
+function addSavingsBank() {
+  if (selectedOwnerId === "all") return;
+  const name = prompt("金融機関名を入力してください。口座を分けたい場合は口座名も含めてください（一覧は全保有者で共通です）。")?.trim();
+  if (!name) return;
+  if (savingsLedger.banks.some(bank => bank.name === name)) return alert("同じ金融機関名が登録されています。");
+  savingsLedger.banks.push({ id: crypto.randomUUID(), name }); saveSavingsLedger(); renderSavingsLedger();
+}
+
+function renameSavingsBank(bank) {
+  if (selectedOwnerId === "all") return;
+  const name = prompt("金融機関名を変更します（全保有者に反映されます）。", bank.name)?.trim();
+  if (!name) return;
+  if (savingsLedger.banks.some(other => other.id !== bank.id && other.name === name)) return alert("同じ金融機関名が登録されています。");
+  bank.name = name; saveSavingsLedger(); renderSavingsLedger();
+}
+
+function removeSavingsBank(bank) {
+  if (selectedOwnerId === "all") return;
+  const hasValues = Object.values(savingsLedger.byOwner).some(data => Object.values(data.interest).some(values => values[bank.id] != null && Number(values[bank.id]) !== 0));
+  if (hasValues) return alert("利息が登録されている金融機関は削除できません。全保有者・全登録年の該当金額を消去してから削除してください。");
+  if (!confirm(`${bank.name}を一覧から削除しますか？`)) return;
+  Object.values(savingsLedger.byOwner).forEach(data => Object.values(data.interest).forEach(values => delete values[bank.id]));
+  savingsLedger.banks = savingsLedger.banks.filter(other => other.id !== bank.id);
+  saveSavingsLedger(); renderSavingsLedger();
+}
+
 function loadOwners() {
   try {
     const saved = JSON.parse(localStorage.getItem(OWNERS_STORAGE_KEY));
@@ -356,6 +517,8 @@ function applyView() {
   els.fxDetailsView.hidden = currentView !== "fx-details";
   document.querySelector("#fxView").hidden = currentView !== "fx";
   if (currentView === "fx") renderFxLedger();
+  document.querySelector("#savingsView").hidden = currentView !== "savings";
+  if (currentView === "savings") renderSavingsLedger();
 
   els.viewLinks.forEach(link => {
     if (link.dataset.viewLink === currentView) link.setAttribute("aria-current", "page");
@@ -558,7 +721,7 @@ function dailyInterestFor(deposit, date, net = true) {
 }
 
 function totalInterestOn(date, net = true) {
-  return visibleDeposits().reduce((sum, d) => sum + dailyInterestFor(d, date, net), 0);
+  return visibleDeposits().reduce((sum, d) => sum + dailyInterestFor(d, date, net), 0) + (net ? savingsInterestOn(date) : 0);
 }
 
 function cumulativeInterest(from, to, net = true) {
@@ -679,9 +842,9 @@ function renderSummary() {
     : "";
   document.querySelector("#fxRateStatus").textContent = `${activeStatus}${maturedStatus}`;
   document.querySelector("#todayInterest").textContent = formatYen(todayNet);
-  document.querySelector("#todayInterestGross").textContent = `税引前 ${formatYen(todayGross)}`;
+  document.querySelector("#todayInterestGross").textContent = `税引前（定期のみ）${formatYen(todayGross)}`;
   document.querySelector("#monthInterest").textContent = formatYen(monthNet);
-  document.querySelector("#monthInterestGross").textContent = `税引前 ${formatYen(monthGross)}`;
+  document.querySelector("#monthInterestGross").textContent = `税引前（定期のみ）${formatYen(monthGross)}`;
   document.querySelector("#activeDepositCount").textContent = `${active.length}件`;
   document.querySelector("#totalPrincipal").textContent = `元本合計 ${formatYen(principalYen)}`;
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
@@ -1099,6 +1262,7 @@ function availableProfitYears(today = new Date()) {
     years.push(Number(deposit.startDate?.slice(0, 4)), Number(deposit.maturityDate?.slice(0, 4)));
   });
   fxScopeOwners().forEach(owner => Object.keys(fxOwnerData(owner.id).realized).forEach(month => years.push(Number(month.slice(0, 4)))));
+  fxScopeOwners().forEach(owner => Object.keys(savingsOwnerData(owner.id).interest).forEach(month => years.push(Number(month.slice(0, 4)))));
   const valid = years.filter(year => Number.isInteger(year) && year >= 1000 && year <= 9999);
   const first = Math.min(...valid), last = Math.max(...valid);
   return Array.from({ length: last - first + 1 }, (_, index) => first + index);
@@ -1333,10 +1497,10 @@ function renderMonthlyOperatingYield() {
   const currencyLabel = yieldCurrency === "all" ? "合計" : yieldCurrency;
   document.querySelector("#yieldCurrency").value = yieldCurrency;
   document.querySelector("#yieldCurrencyNote").textContent = yieldCurrency === "JPY"
-    ? "JPY預金のみで計算します。預金の為替差損益・ヘッジ実現損益は含めません。"
+    ? "JPY定期預金のみで計算します。預金の為替差損益・ヘッジ実現損益は含めません。"
     : yieldCurrency === "USD"
-      ? "USD預金のみを預入時レートで円換算し、ヘッジ実現損益を含めて計算します。"
-      : "全登録通貨の預金とヘッジ実現損益を合算して計算します。すべて円換算です。";
+      ? "USD定期預金のみを預入時レートで円換算し、ヘッジ実現損益を含めて計算します。"
+      : "全登録通貨の定期預金とヘッジ実現損益を合算して計算します。すべて円換算です。";
   document.querySelector("#monthlyYieldTitle").textContent = `${profitYear}年 月ごとの実運用利回り（年率換算）`;
   document.querySelector("#monthlyYieldCaption").textContent = `${profitYear}年 ${currencyLabel}の月別年率換算利回りと計算内訳`;
   const body = document.querySelector("#monthlyYieldBody");
@@ -1524,6 +1688,7 @@ function applyManualUsdRate() {
 function render() {
   renderOwnerControls();
   renderFxLedger();
+  renderSavingsLedger();
   renderSurplusFunds();
   renderSummary();
   renderDeposits();
@@ -1830,4 +1995,10 @@ document.querySelector("#yieldCurrency").addEventListener("change", event => {
   yieldCurrency = event.target.value;
   localStorage.setItem(YIELD_CURRENCY_STORAGE_KEY, yieldCurrency);
   renderMonthlyOperatingYield();
+});
+
+document.querySelector("#addSavingsBankButton").addEventListener("click", addSavingsBank);
+document.querySelector("#savingsYear").addEventListener("change", event => {
+  savingsYear = Number(event.target.value);
+  renderSavingsLedger();
 });
