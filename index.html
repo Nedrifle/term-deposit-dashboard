@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v40 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v41 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -179,7 +179,7 @@
         <details id="monthlyYieldNote" class="monthly-yield-note">
           <summary>計算方法・集計対象</summary>
           <p>普通預金は残高を登録していないため、利息・残高ともこの利回り表には含めません。平均残高＝各日の定期預金元本の円換算額合計÷集計日数。外貨元本は預入時レートで換算し、預入日は含め、満期日は含めません。FX証拠金・余剰資金は含めません。</p>
-          <p>過去の月はその月の全日数、当月は今日までの日数で年率換算します。年率換算の1年は365日固定です。預金の確定為替損益は満期日、ヘッジ実現損益は登録月の月末日に計上します。未円転の預金・評価損益・FX未実現損益・年月未分類の引き継ぎ額は含めません。</p>
+          <p>過去の月はその月の全日数、当月は今日までの日数で年率換算します。年率換算の1年は365日固定です。預金の確定為替損益は満期日に計上します。この利回り表では当月のヘッジ実現損益の登録額を月中から含めます（累計損益グラフは月末計上）。未来月は含めません。未円転の預金・評価損益・FX未実現損益・年月未分類の引き継ぎ額は含めません。</p>
           <p>未到来の月と平均残高0の月の利回りは「—」と表示します。表は横にスクロールできます。</p>
         </details>
       </div>
@@ -463,6 +463,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v40.js"></script>
+  <script src="app-v41.js"></script>
 </body>
 </html>

@@ -1480,9 +1480,10 @@ function monthlyOperatingYieldRows(today = new Date(), year = dateAtMidnight(tod
       }
     });
     const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-    // The ledger recognizes realized FX profit on month end. Undated legacy
-    // amounts and current unrealized snapshots have no monthly attribution.
-    const hedgeRealized = currency !== "JPY" && year >= 2026 && monthEnd <= end ? fxScopeOwners().reduce((sum, owner) => {
+    // Monthly yields include the current month's registered realized FX immediately.
+    // The daily profit graph still recognizes it at month end; undated legacy
+    // amounts and unrealized snapshots remain excluded from monthly yields.
+    const hedgeRealized = currency !== "JPY" && year >= 2026 ? fxScopeOwners().reduce((sum, owner) => {
       return sum + Object.values(fxOwnerData(owner.id).realized[monthKey] || {}).reduce((companySum, value) => companySum + (Number(value) || 0), 0);
     }, 0) : 0;
     const profit = interest + depositFx + hedgeRealized;
