@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v41 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v42 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -38,6 +38,16 @@
       </div>
       <p id="ownerScopeLabel"></p>
     </section>
+    <details class="panel" id="backupPanel">
+      <summary>データの出力・復元</summary>
+      <p class="daily-breakdown">選択中の保有者にかかわらず、全員の定期預金・保有者情報・余剰資金・FX損益（会社別月次、未実現、引き継ぎ額）・普通預金利息・金融機関・保存済み表示設定をまとめて出力します。</p>
+      <div class="toolbar">
+        <button id="fullExportButton" class="secondary-button" type="button">全データ出力（JSON）</button>
+        <label class="file-label">全データ復元（JSON）<input id="fullImportInput" type="file" accept=".json,application/json" /></label>
+      </div>
+      <p class="daily-breakdown">復元は全員分を置き換えます。ファイル選択後、件数と上書き対象を確認できます。定期預金だけのCSV出力・読込は定期預金一覧にあります。</p>
+      <p id="backupStatus" class="daily-breakdown" role="status" aria-live="polite"></p>
+    </details>
     <section id="dashboardView" class="app-view">
     <section class="surplus-panel">
       <div class="surplus-heading">
@@ -227,9 +237,9 @@
           <h2 id="depositViewTitle">運用中の定期預金</h2>
         </div>
         <div class="toolbar">
-          <button id="exportButton" class="secondary-button">CSV出力</button>
+          <button id="exportButton" class="secondary-button">定期預金CSV出力</button>
           <label class="file-label">
-            CSV読込
+            定期預金CSV読込
             <input id="importInput" type="file" accept=".csv,text/csv" />
           </label>
         </div>
@@ -463,6 +473,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v41.js"></script>
+  <script src="app-v42.js"></script>
 </body>
 </html>

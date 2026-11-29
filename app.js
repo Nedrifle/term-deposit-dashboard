@@ -1732,6 +1732,124 @@ function openDialog(deposit = null) {
   els.dialog.showModal();
 }
 
+// Explicit allowlist: never export unrelated same-origin browser storage.
+const BACKUP_STORAGE_KEYS = [STORAGE_KEY, OWNERS_STORAGE_KEY, OWNER_SETTINGS_KEY,
+  FX_LEDGER_STORAGE_KEY, SAVINGS_LEDGER_STORAGE_KEY, SURPLUS_STORAGE_KEY, FX_HEDGE_STORAGE_KEY,
+  "term-deposit-selected-owner-v1", "term-deposit-profit-year-v1", PROFIT_SELECTION_KEY, YIELD_CURRENCY_STORAGE_KEY];
+
+function createFullBackup() {
+  const storage = Object.fromEntries(BACKUP_STORAGE_KEYS.map(key => [key, localStorage.getItem(key)]));
+  // Include initialized/migrated data even if it has not yet been written to storage.
+  storage[STORAGE_KEY] = JSON.stringify(state.deposits);
+  storage[OWNERS_STORAGE_KEY] = JSON.stringify(owners);
+  storage[OWNER_SETTINGS_KEY] = JSON.stringify(ownerSettings);
+  storage[FX_LEDGER_STORAGE_KEY] = JSON.stringify(fxLedger);
+  storage[SAVINGS_LEDGER_STORAGE_KEY] = JSON.stringify(savingsLedger);
+  storage["term-deposit-selected-owner-v1"] = selectedOwnerId;
+  storage["term-deposit-profit-year-v1"] = String(profitYear);
+  storage[PROFIT_SELECTION_KEY] = JSON.stringify([...selectedProfitKeys]);
+  storage[YIELD_CURRENCY_STORAGE_KEY] = yieldCurrency;
+  return { format: "term-deposit-dashboard-backup", version: 1, exportedAt: new Date().toISOString(), storage };
+}
+
+function validateFullBackup(backup) {
+  const invalid = () => { throw new Error("バックアップの形式・内容が正しくありません。対応する全データJSONを選択してください。"); };
+  const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!record(backup) || backup.format !== "term-deposit-dashboard-backup" || backup.version !== 1 || !record(backup.storage)) invalid();
+  const storage = backup.storage;
+  if (Object.keys(storage).length !== BACKUP_STORAGE_KEYS.length || BACKUP_STORAGE_KEYS.some(key => !Object.hasOwn(storage, key) || (storage[key] !== null && typeof storage[key] !== "string"))) invalid();
+  const read = key => { try { return JSON.parse(storage[key]); } catch { invalid(); } };
+  const finite = value => typeof value === "number" && Number.isFinite(value);
+  const list = value => Array.isArray(value) && value.every(item => record(item) && typeof item.id === "string" && item.id && !["__proto__", "constructor", "prototype", "all"].includes(item.id) && typeof item.name === "string") && new Set(value.map(item => item.id)).size === value.length;
+  const savedOwners = read(OWNERS_STORAGE_KEY);
+  if (!list(savedOwners) || !savedOwners.some(owner => owner.id === DEFAULT_OWNER_ID)) invalid();
+  const ownerIds = new Set(savedOwners.map(owner => owner.id));
+  const deposits = read(STORAGE_KEY);
+  if (!Array.isArray(deposits)) invalid();
+  const validDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(dateAtMidnight(value).getTime()) && profitDateValue(dateAtMidnight(value)) === value;
+  deposits.forEach(d => {
+    if (!record(d) || typeof d.id !== "string" || !ownerIds.has(d.ownerId) || typeof d.currency !== "string" || !validDate(d.startDate) || !validDate(d.maturityDate) || d.startDate >= d.maturityDate) invalid();
+    ["principal", "annualRate", "dayBasis", "taxRate", "initialFxRate", "fxRate", "interestReceiptFxRate", "conversionFxRate"].forEach(key => { if (!finite(d[key])) invalid(); });
+    if (d.principal < 0 || d.dayBasis <= 0) invalid();
+  });
+  const settings = read(OWNER_SETTINGS_KEY);
+  if (!record(settings)) invalid();
+  Object.entries(settings).forEach(([id, value]) => {
+    if (!ownerIds.has(id) || !record(value)) invalid();
+    if (value.surplusFunds && (!record(value.surplusFunds) || !finite(value.surplusFunds.amount) || !finite(value.surplusFunds.annualRate))) invalid();
+    if (value.fxHedge && (!record(value.fxHedge) || !finite(value.fxHedge.settledProfit) || !finite(value.fxHedge.unsettledProfit))) invalid();
+  });
+  const validateLedger = (key, names, amounts) => {
+    const ledger = read(key);
+    if (!record(ledger) || ledger.version !== 1 || !list(ledger[names]) || !record(ledger.byOwner)) invalid();
+    const ids = new Set(ledger[names].map(item => item.id));
+    Object.entries(ledger.byOwner).forEach(([ownerId, value]) => {
+      if (!ownerIds.has(ownerId) || !record(value) || !record(value[amounts])) invalid();
+      Object.entries(value[amounts]).forEach(([month, cells]) => {
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2026 || !record(cells)) invalid();
+        Object.entries(cells).forEach(([id, amount]) => { if (!ids.has(id) || !finite(amount)) invalid(); });
+      });
+      if (key === FX_LEDGER_STORAGE_KEY && (!finite(value.legacyRealized) || !finite(value.unrealized) || typeof value.updatedAt !== "string")) invalid();
+    });
+    return ledger;
+  };
+  const fx = validateLedger(FX_LEDGER_STORAGE_KEY, "companies", "realized");
+  const savings = validateLedger(SAVINGS_LEDGER_STORAGE_KEY, "banks", "interest");
+  for (const [key, fields] of [[SURPLUS_STORAGE_KEY, ["amount", "annualRate"]], [FX_HEDGE_STORAGE_KEY, ["settledProfit", "unsettledProfit"]]]) {
+    if (storage[key] !== null) { const value = read(key); if (!record(value) || fields.some(field => !finite(value[field]))) invalid(); }
+  }
+  if (storage["term-deposit-selected-owner-v1"] !== "all" && !ownerIds.has(storage["term-deposit-selected-owner-v1"])) invalid();
+  const year = Number(storage["term-deposit-profit-year-v1"]);
+  if (!Number.isInteger(year) || year < 1000 || year > 9999 || !["all", "JPY", "USD"].includes(storage[YIELD_CURRENCY_STORAGE_KEY])) invalid();
+  const selection = read(PROFIT_SELECTION_KEY);
+  if (!Array.isArray(selection) || selection.some(key => !PROFIT_SERIES.some(series => series.key === key))) invalid();
+  return { owners: savedOwners.length, deposits: deposits.length, companies: fx.companies.length, banks: savings.banks.length };
+}
+
+function restoreFullBackup(backup) {
+  validateFullBackup(backup);
+  const previous = BACKUP_STORAGE_KEYS.map(key => [key, localStorage.getItem(key)]);
+  try {
+    BACKUP_STORAGE_KEYS.forEach(key => {
+      if (backup.storage[key] === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, backup.storage[key]);
+    });
+  } catch (error) {
+    // Remove partially written data first, allowing rollback when quota is full.
+    BACKUP_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
+    previous.forEach(([key, value]) => { if (value !== null) localStorage.setItem(key, value); });
+    throw new Error("保存できなかったため、復元を取り消しました。端末の空き容量などを確認してください。");
+  }
+}
+
+function downloadFullBackup() {
+  const backup = createFullBackup();
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a"); link.href = url;
+  link.download = `term-deposit-dashboard-all-${profitDateValue(new Date())}.json`;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  document.querySelector("#backupStatus").textContent = "全保有者の全データを出力しました。ダウンロードしたJSONファイルを保管してください。";
+}
+
+async function importFullBackup(event) {
+  const input = event.target, file = input.files[0];
+  if (!file) return;
+  const status = document.querySelector("#backupStatus");
+  try {
+    const backup = JSON.parse((await file.text()).replace(/^\ufeff/, ""));
+    const counts = validateFullBackup(backup);
+    if (!confirm(`全データを復元しますか？\n保有者 ${counts.owners}名・定期預金 ${counts.deposits}件・FX会社 ${counts.companies}社・普通預金の金融機関 ${counts.banks}件\nFX損益・普通預金利息・余剰資金・表示設定を含む、現在の全保有者のデータを置き換えます。必要な場合は先に「全データ出力」で現在のデータを保存してください。`)) {
+      status.textContent = "復元をキャンセルしました。データは変更していません。"; return;
+    }
+    restoreFullBackup(backup);
+    window.location.reload();
+  } catch (error) {
+    status.textContent = `復元できませんでした。${error instanceof SyntaxError ? "JSONファイルの内容を確認してください。" : error.message}`;
+  } finally { input.value = ""; }
+}
+
 els.form.addEventListener("submit", event => {
   event.preventDefault();
   const id = document.querySelector("#depositId").value || crypto.randomUUID();
@@ -2003,3 +2121,6 @@ document.querySelector("#savingsYear").addEventListener("change", event => {
   savingsYear = Number(event.target.value);
   renderSavingsLedger();
 });
+
+document.querySelector("#fullExportButton").addEventListener("click", downloadFullBackup);
+document.querySelector("#fullImportInput").addEventListener("change", importFullBackup);
