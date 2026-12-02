@@ -174,22 +174,23 @@ function updateFxOverview() {
   renderProfitChart();
 }
 
-function setFxSaveStatus(message, error = false) {
-  const status = document.querySelector("#fxSaveStatus");
+function setFxSaveStatus(message, error = false, statusId = "fxSaveStatus") {
+  const status = document.querySelector(`#${statusId}`);
   status.textContent = message;
   status.classList.toggle("negative", error);
 }
 
 function handleFxAmountInput(input, saveValue) {
+  const statusId = input === els.fxUnsettledProfit ? "fxUnrealizedSaveStatus" : "fxSaveStatus";
   const amount = parseFxAmount(input.value);
   input.setAttribute("aria-invalid", amount === null ? "true" : "false");
   if (amount === null) {
-    setFxSaveStatus("数値を入力してください。入力途中・不正な値は保存されません。", true);
+    setFxSaveStatus("数値を入力してください。入力途中・不正な値は保存されません。", true, statusId);
     return;
   }
   saveValue(amount);
   updateFxOverview();
-  setFxSaveStatus("保存しました（この端末内に自動保存）");
+  setFxSaveStatus("保存しました（この端末内に自動保存）", false, statusId);
 }
 
 function renderFxLedger() {
@@ -254,6 +255,7 @@ function renderFxLedger() {
   const updates = fxScopeOwners().map(owner => fxOwnerData(owner.id).updatedAt).filter(Boolean).sort();
   document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `最終更新：${new Date(updates[updates.length - 1]).toLocaleString("ja-JP")}` : "現在の損益を上書き入力してください。月ごとの累積ではありません。";
   setFxSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。");
+  setFxSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。", false, "fxUnrealizedSaveStatus");
   refreshFxTotals();
 }
 
@@ -490,7 +492,7 @@ function renderOwnerControls() {
   selector.value = selectedOwnerId;
   formSelector.replaceChildren(...owners.map(o => new Option(o.name, o.id)));
   formSelector.value = owners.some(o => o.id === previous) ? previous : DEFAULT_OWNER_ID;
-  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "全員の預金を合算して表示しています。余剰資金は概要、FX損益はFXタブで保有者ごとに入力できます。" : `${ownerName(selectedOwnerId)}さんの預金を表示しています。`;
+  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "全員の預金を合算して表示しています。余剰資金・FX未実現損益は概要、FX実現損益はFXタブで保有者ごとに入力できます。" : `${ownerName(selectedOwnerId)}さんの預金を表示しています。`;
   document.querySelector("#renameOwnerButton").disabled = selectedOwnerId === "all";
   [els.surplusAmount, els.surplusAnnualRate, els.clearSurplus, els.fxSettledProfit, els.fxUnsettledProfit].forEach(el => el.disabled = selectedOwnerId === "all");
 }
