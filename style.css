@@ -38,19 +38,16 @@ button{cursor:pointer}
 .summary-card small{color:#8a94a6}
 .summary-card.featured{background:linear-gradient(135deg,#18253d,#324d7b);color:white;border:none}
 .summary-card.featured span,.summary-card.featured small{color:#d9e4f8}
-.summary-card.fx-featured{background:#10231d;color:white;border:none}
-.summary-card.fx-featured.positive strong{color:#84e1bc}
-.summary-card.fx-featured.negative strong{color:#fda29b}
-.summary-card.fx-featured span,.summary-card.fx-featured small{color:#d7f4e9}
+.summary-card.fx-featured{background:#fff;color:#000;border:1px solid #dfe6f0}
+.summary-card.fx-featured span,.summary-card.fx-featured small{color:#000}
 .fx-profit-lines{display:grid;gap:2px;margin:4px 0 3px}
 .fx-profit-line{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .fx-profit-line span{font-size:11px;font-weight:700}
-.fx-profit-line strong{margin:0;font-size:15px;white-space:nowrap;color:white}
-.fx-profit-line.total{margin-top:3px;padding-top:4px;border-top:1px solid rgba(215,244,233,.25)}
+.summary-card.fx-featured .fx-profit-line strong{margin:0;font-size:15px;white-space:nowrap;color:#000}
+.fx-profit-line.total{margin-top:3px;padding-top:4px;border-top:1px solid #dfe6f0}
 .fx-profit-line.total span{font-size:12px}
-.fx-profit-line.total strong{font-size:21px}
-.fx-profit-line strong.positive{color:#84e1bc}
-.fx-profit-line strong.negative{color:#fda29b}
+.summary-card.fx-featured .fx-profit-line.total strong{font-size:21px}
+.summary-card.fx-featured .fx-profit-line strong.negative{color:#b42318}
 .panel{padding:14px;margin-top:12px}
 .panel-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .panel-heading h2{margin:0;font-size:19px}
