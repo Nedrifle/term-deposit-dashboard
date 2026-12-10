@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>定期預金 利息ダッシュボード</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v44.css" />
+  <link rel="stylesheet" href="style-v46.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v45 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v46 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -40,7 +40,7 @@
     </section>
     <details class="panel" id="backupPanel">
       <summary>データの出力・復元</summary>
-      <p class="daily-breakdown">選択中の保有者にかかわらず、全員の定期預金・保有者情報・余剰資金・FX損益（会社別月次、未実現、引き継ぎ額）・普通預金利息・金融機関・保存済み表示設定をまとめて出力します。</p>
+      <p class="daily-breakdown">選択中の保有者にかかわらず、全員の定期預金・保有者情報・余剰資金・FX元本・損益（会社別月次、未実現、引き継ぎ額）・普通預金利息・金融機関・保存済み表示設定をまとめて出力します。</p>
       <div class="toolbar">
         <button id="fullExportButton" class="secondary-button" type="button">全データ出力（JSON）</button>
         <label class="file-label">全データ復元（JSON）<input id="fullImportInput" type="file" accept=".json,application/json" /></label>
@@ -67,6 +67,11 @@
           <p id="fxUnrealizedUpdatedAt" class="daily-breakdown"></p>
           <p class="daily-breakdown">現時点の損益を上書き入力します。保有者別に自動保存し、「ヘッジ・未決済損益」に反映します。全員合算では閲覧のみです。</p>
           <p id="fxUnrealizedSaveStatus" class="daily-breakdown" role="status" aria-live="polite"></p>
+          <label for="fxPrincipalUsd" style="margin-top:14px">FX元本（USDJPYショート・USD）</label>
+          <input id="fxPrincipalUsd" type="text" inputmode="decimal" spellcheck="false" placeholder="例：100000" />
+          <p id="fxPrincipalSaveStatus" class="daily-breakdown" role="status" aria-live="polite"></p>
+          <div class="hedge-ratio-result"><span>ヘッジ比率</span><strong id="fxHedgeRatio">—</strong></div>
+          <p class="daily-breakdown">運用中のUSD預金元本：<span id="hedgeDepositPrincipal">0 USD</span><br />ヘッジ比率＝FX元本÷運用中のUSD預金元本×100。利息・満期済み・預入前の預金は含めません。預金元本が0の場合は「—」と表示します。</p>
         </div>
       </div>
     </section>
@@ -474,6 +479,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v43.js"></script>
+  <script src="app-v46.js"></script>
 </body>
 </html>

@@ -101,6 +101,18 @@ function fxOwnerData(ownerId, create = false) {
   return fxLedger.byOwner[ownerId] || { realized: {}, legacyRealized: 0, unrealized: 0, updatedAt: "" };
 }
 
+function fxHedgeRatio(date = new Date()) {
+  const depositPrincipal = foreignDeposits(date).reduce((sum, deposit) => sum + Number(deposit.principal), 0);
+  const fxPrincipal = fxScopeOwners().reduce((sum, owner) => sum + (Number(fxOwnerData(owner.id).principalUsd) || 0), 0);
+  return { depositPrincipal, fxPrincipal, ratio: depositPrincipal > 0 ? fxPrincipal / depositPrincipal * 100 : null };
+}
+
+function renderFxHedgeRatio() {
+  const result = fxHedgeRatio();
+  document.querySelector("#fxHedgeRatio").textContent = result.ratio === null ? "—" : `${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(result.ratio)}%`;
+  document.querySelector("#hedgeDepositPrincipal").textContent = `${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(result.depositPrincipal)} USD`;
+}
+
 function fxScopeOwners() {
   return selectedOwnerId === "all" ? owners : owners.filter(owner => owner.id === selectedOwnerId);
 }
@@ -251,6 +263,11 @@ function renderFxLedger() {
   const total = document.createElement("td"); total.id = "fxYearTotal"; footer.appendChild(total); foot.appendChild(footer);
   els.fxSettledProfit.value = fxLegacyTotal() || "";
   els.fxUnsettledProfit.value = fxLedgerSummary().unsettledProfit || "";
+  const principalInput = document.querySelector("#fxPrincipalUsd");
+  principalInput.value = fxHedgeRatio().fxPrincipal || "";
+  principalInput.disabled = aggregate;
+  principalInput.removeAttribute("aria-invalid");
+  document.querySelector("#fxPrincipalSaveStatus").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : "USDJPYショートの保有数量をUSDで入力してください。";
   document.querySelector("#fxLegacyPanel").hidden = fxLegacyTotal() === 0;
   const updates = fxScopeOwners().map(owner => fxOwnerData(owner.id).updatedAt).filter(Boolean).sort();
   document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `最終更新：${new Date(updates[updates.length - 1]).toLocaleString("ja-JP")}` : "現在の損益を上書き入力してください。月ごとの累積ではありません。";
@@ -793,6 +810,7 @@ function formatDate(date) {
 }
 
 function renderSummary() {
+  renderFxHedgeRatio();
   const today = dateAtMidnight(new Date());
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
   const todayNet = totalInterestOn(today, true);
@@ -1791,6 +1809,7 @@ function validateFullBackup(backup) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2026 || !record(cells)) invalid();
         Object.entries(cells).forEach(([id, amount]) => { if (!ids.has(id) || !finite(amount)) invalid(); });
       });
+      if (key === FX_LEDGER_STORAGE_KEY && value.principalUsd !== undefined && (!finite(value.principalUsd) || value.principalUsd < 0)) invalid();
       if (key === FX_LEDGER_STORAGE_KEY && (!finite(value.legacyRealized) || !finite(value.unrealized) || typeof value.updatedAt !== "string")) invalid();
     });
     return ledger;
@@ -2126,3 +2145,16 @@ document.querySelector("#savingsYear").addEventListener("change", event => {
 
 document.querySelector("#fullExportButton").addEventListener("click", downloadFullBackup);
 document.querySelector("#fullImportInput").addEventListener("change", importFullBackup);
+
+document.querySelector("#fxPrincipalUsd").addEventListener("input", event => {
+  if (selectedOwnerId === "all") return;
+  const input = event.target, amount = parseFxAmount(input.value);
+  const invalid = amount === null || amount < 0;
+  input.setAttribute("aria-invalid", invalid ? "true" : "false");
+  const status = document.querySelector("#fxPrincipalSaveStatus");
+  status.classList.toggle("negative", invalid);
+  if (invalid) { status.textContent = "元本は0以上の数値を入力してください。不正な値は保存されません。"; return; }
+  fxOwnerData(selectedOwnerId, true).principalUsd = amount;
+  saveFxLedger(); renderFxHedgeRatio();
+  status.textContent = "保存しました（この端末内に自動保存）";
+});
