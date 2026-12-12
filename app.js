@@ -25,6 +25,7 @@ const PROFIT_SERIES = [
 ];
 let profitYear = Number(localStorage.getItem("term-deposit-profit-year-v1")) || new Date().getFullYear();
 if (!Number.isInteger(profitYear) || profitYear < 1000 || profitYear > 9999) profitYear = new Date().getFullYear();
+let profitMonth = 0;
 let profitChartModel = null;
 let profitDetailDate = null;
 const YIELD_CURRENCY_STORAGE_KEY = "term-deposit-yield-currency-v1";
@@ -1568,9 +1569,10 @@ function monthlyProfitRows(today = new Date(), year = dateAtMidnight(today).getF
 function renderMonthlyProfit() {
   const body = document.querySelector("#monthlyProfitBody");
   body.replaceChildren();
-  const rows = monthlyProfitRows(new Date(), profitYear);
+  const rows = monthlyProfitRows(new Date(), profitYear).filter(row => !profitMonth || row.month === profitMonth);
   document.querySelector("#monthlyProfitTitle").textContent = `${profitYear}年 月ごとの損益（利息分）`;
   document.querySelector("#monthlyProfitCaption").textContent = `${profitYear}年の月別税引後利息の実績と予測`;
+  document.querySelector("#monthlyProfitTotalLabel").textContent = profitMonth ? "月合計" : "年間合計";
   const totals = { actual: 0, forecast: 0, total: 0 };
   rows.forEach(row => {
     const tr = document.createElement("tr");
@@ -1644,7 +1646,7 @@ function renderMonthlyOperatingYield() {
   document.querySelector("#monthlyYieldCaption").textContent = `${profitYear}年 ${currencyLabel}の月別年率換算利回りと計算内訳`;
   const body = document.querySelector("#monthlyYieldBody");
   body.replaceChildren();
-  monthlyOperatingYieldRows(new Date(), profitYear, yieldCurrency).forEach(row => {
+  monthlyOperatingYieldRows(new Date(), profitYear, yieldCurrency).filter(row => !profitMonth || row.month === profitMonth).forEach(row => {
     const tr = document.createElement("tr");
     const label = document.createElement("th"); label.scope = "row"; label.textContent = `${row.month}月`;
     const status = document.createElement("small");
@@ -1665,6 +1667,10 @@ function renderMonthlyOperatingYield() {
   });
 }
 
+function profitDisplayPeriod(year, month = 0) {
+  return { start: new Date(year, month ? month - 1 : 0, 1), end: new Date(year, month || 12, 0) };
+}
+
 function renderProfitChart() {
   // Keep the controls below the chart even if older markup is restored.
   const chartShell = els.profitChart.closest(".chart-shell");
@@ -1680,7 +1686,9 @@ function renderProfitChart() {
   const yearSelect = document.querySelector("#profitYear");
   yearSelect.replaceChildren(...availableProfitYears(today).map(year => new Option(`${year}年`, String(year))));
   yearSelect.value = String(profitYear);
-  document.querySelector("#profitPeriod").textContent = `${profitYear}年1月1日〜12月31日`;
+  document.querySelector("#profitMonth").value = String(profitMonth);
+  const period = profitDisplayPeriod(profitYear, profitMonth);
+  document.querySelector("#profitPeriod").textContent = `${formatDate(period.start)}〜${formatDate(period.end)}（年初からの累計）`;
   const canvas = els.profitChart;
   const ctx = canvas.getContext("2d");
   const width = Math.max(320, canvas.parentElement.clientWidth);
@@ -1694,10 +1702,10 @@ function renderProfitChart() {
   ctx.clearRect(0, 0, width, height);
 
   const padding = { left: width < 500 ? 64 : 88, right: 20, top: 20, bottom: 44 };
-  const yearStart = new Date(profitYear, 0, 1);
-  const yearEnd = new Date(profitYear, 11, 31);
+  const yearStart = period.start;
+  const yearEnd = period.end;
   const totalDays = Math.max(1, diffDays(yearStart, yearEnd));
-  const points = profitChartPoints(yearStart, yearEnd, today).map(point => {
+  const points = profitChartPoints(new Date(profitYear, 0, 1), yearEnd, today).filter(point => point.date >= yearStart).map(point => {
     const filtered = filterProfitPoint(point);
     return { ...filtered, stack: stackProfitValues(filtered.values, seriesList) };
   });
@@ -1768,7 +1776,9 @@ function renderProfitChart() {
     ctx.fillText("今日", Math.min(width - padding.right - 26, todayX + 4), padding.top + 12);
   }
   ctx.fillStyle = "#667085";
-  const ticks = width < 500 ? [yearStart, new Date(profitYear, 6, 1), yearEnd] : [yearStart, new Date(profitYear, 3, 1), new Date(profitYear, 6, 1), new Date(profitYear, 9, 1), yearEnd];
+  const ticks = profitMonth
+    ? (width < 500 ? [yearStart, addDays(yearStart, Math.floor(totalDays / 2)), yearEnd] : [0, 0.25, 0.5, 0.75, 1].map(portion => addDays(yearStart, Math.round(totalDays * portion))))
+    : width < 500 ? [yearStart, new Date(profitYear, 6, 1), yearEnd] : [yearStart, new Date(profitYear, 3, 1), new Date(profitYear, 6, 1), new Date(profitYear, 9, 1), yearEnd];
   ticks.forEach(date => {
     const label = formatDate(date), labelWidth = ctx.measureText(label).width;
     ctx.fillText(label, Math.min(width - labelWidth - 4, Math.max(padding.left, xFor(date) - labelWidth / 2)), height - 16);
@@ -1793,13 +1803,15 @@ function renderProfitChart() {
   baseCanvas.width = canvas.width; baseCanvas.height = canvas.height;
   baseCanvas.getContext("2d").drawImage(canvas, 0, 0);
   profitChartModel = { points, today, width, height, padding, plotW, plotH, min, max, baseCanvas, series: seriesList };
-  const selectedDate = resolveProfitDetailDate(profitDetailDate, profitYear, today);
+  const resolvedDate = resolveProfitDetailDate(profitDetailDate, profitYear, today);
+  const selectedDate = new Date(Math.max(yearStart, Math.min(yearEnd, resolvedDate)));
   showProfitPoint(diffDays(yearStart, selectedDate));
   const yearEndProfit = points[points.length - 1].value;
   const breakdown = document.querySelector("#profitBreakdown");
-  if (profitYear < today.getFullYear()) breakdown.textContent = `${profitYear}年末累計 ${formatYen(yearEndProfit)}（実績）`;
-  else if (profitYear > today.getFullYear()) breakdown.textContent = `${profitYear}年12月31日予測 ${formatYen(yearEndProfit)}`;
-  else breakdown.textContent = `今日まで ${formatYen(points[diffDays(yearStart, today)].value)}｜12月31日予測 ${formatYen(yearEndProfit)}`;
+  const endLabel = profitMonth ? formatDate(yearEnd) : "12月31日";
+  if (yearEnd < today) breakdown.textContent = endLabel + " 累計 " + formatYen(yearEndProfit) + "（実績）";
+  else if (yearStart > today) breakdown.textContent = endLabel + " 累計予測 " + formatYen(yearEndProfit);
+  else breakdown.textContent = "今日まで " + formatYen(points[diffDays(yearStart, today)].value) + "｜" + endLabel + " 累計予測 " + formatYen(yearEndProfit);
 }
 
 function applyManualUsdRate() {
@@ -2247,9 +2259,10 @@ document.querySelector("#clearProfitSeries").addEventListener("click", () => {
 });
 
 document.querySelector("#profitDetailDate").addEventListener("change", event => {
-  const index = profitDateIndex(event.target.value, profitYear);
-  if (index === null) {
-    event.target.setCustomValidity("選択した年度内の正しい日付を指定してください。");
+  const validYearIndex = profitDateIndex(event.target.value, profitYear);
+  const index = validYearIndex === null || !profitChartModel ? null : diffDays(profitChartModel.points[0].date, dateAtMidnight(event.target.value));
+  if (index === null || index < 0 || index >= profitChartModel.points.length) {
+    event.target.setCustomValidity("選択した期間内の正しい日付を指定してください。");
     event.target.reportValidity();
     return;
   }
@@ -2264,6 +2277,7 @@ document.querySelector("#profitNextDay").addEventListener("click", () => {
 document.querySelector("#profitToday").addEventListener("click", () => {
   profitDetailDate = dateAtMidnight(new Date());
   profitYear = profitDetailDate.getFullYear();
+  if (profitMonth) profitMonth = profitDetailDate.getMonth() + 1;
   localStorage.setItem("term-deposit-profit-year-v1", String(profitYear));
   renderProfitChart();
 });
@@ -2315,4 +2329,10 @@ document.querySelectorAll(".overview-help-dialog").forEach(dialog => {
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
+});
+
+document.querySelector("#profitMonth").addEventListener("change", event => {
+  profitMonth = Number(event.target.value);
+  profitDetailDate = null;
+  renderProfitChart();
 });
