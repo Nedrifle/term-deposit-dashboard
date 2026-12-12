@@ -147,3 +147,5 @@ dialog form{padding:22px}
 .fx-overview-fields{grid-template-columns:minmax(280px,1fr) minmax(250px,1fr);align-items:start}.fx-overview-unrealized>label{display:block;font-size:12px;font-weight:800;color:#4b5565}.fx-overview-unrealized>input{margin-top:6px;font-size:16px}.fx-overview-unrealized p{margin:6px 0 0}#fxUnrealizedSaveStatus.negative{color:#b42318}@media(max-width:800px){.fx-overview-fields{grid-template-columns:1fr;width:100%}}
 
 .hedge-ratio-result{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:8px 10px;background:#f2f6fc;border-radius:6px}.hedge-ratio-result span{font-size:13px;font-weight:700}.hedge-ratio-result strong{font-size:21px}#fxPrincipalSaveStatus.negative{color:#b42318}#fxPrincipalUsd[aria-invalid=true]{border-color:#b42318;background:#fff0f0}
+
+.surplus-results{display:grid;gap:8px;min-width:0}

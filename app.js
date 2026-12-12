@@ -872,10 +872,13 @@ function renderSummary() {
 }
 
 function renderSurplusFunds() {
-  const dailyInterest = state.surplusFunds.amount * (state.surplusFunds.annualRate / 100) / 365;
+  const annualInterest = state.surplusFunds.amount * (state.surplusFunds.annualRate / 100);
+  const dailyInterest = annualInterest / 365;
   const netDailyInterest = dailyInterest * (1 - SURPLUS_TAX_RATE / 100);
   els.surplusDailyInterest.textContent = formatYenPrecise(dailyInterest);
   els.surplusDailyInterestNet.textContent = `（税引後 ${formatYenPrecise(netDailyInterest)}）`;
+  document.querySelector("#surplusAnnualInterest").textContent = formatYenPrecise(annualInterest);
+  document.querySelector("#surplusAnnualInterestNet").textContent = `（税引後 ${formatYenPrecise(annualInterest * (1 - SURPLUS_TAX_RATE / 100))}）`;
 }
 
 function renderDeposits() {

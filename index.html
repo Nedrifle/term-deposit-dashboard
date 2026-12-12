@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>定期預金 利息ダッシュボード</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v46.css" />
+  <link rel="stylesheet" href="style-v48.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v47 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v48 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -96,10 +96,17 @@
             <span>%</span>
           </div>
         </label>
-        <div class="surplus-result">
-          <span>1日当たり利息</span>
-          <strong id="surplusDailyInterest">¥0.00</strong>
-          <small id="surplusDailyInterestNet">（税引後 ¥0.00）</small>
+        <div class="surplus-results">
+          <div class="surplus-result">
+            <span>1日当たり利息</span>
+            <strong id="surplusDailyInterest">¥0.00</strong>
+            <small id="surplusDailyInterestNet">（税引後 ¥0.00）</small>
+          </div>
+          <div class="surplus-result" title="余剰資金の額×期待金利÷100。税引後は税率20.315%で概算。">
+            <span>年間利息合計</span>
+            <strong id="surplusAnnualInterest">¥0.00</strong>
+            <small id="surplusAnnualInterestNet">（税引後 ¥0.00）</small>
+          </div>
         </div>
       </div>
     </section>
@@ -483,6 +490,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v47.js"></script>
+  <script src="app-v48.js"></script>
 </body>
 </html>
