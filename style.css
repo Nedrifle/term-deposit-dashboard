@@ -151,3 +151,7 @@ dialog form{padding:22px}
 .surplus-results{display:grid;gap:8px;min-width:0}
 
 .balance-chart-scroll{overflow-x:auto}#depositBalanceChart{display:block;width:100%;min-width:640px}.balance-legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:12px;margin-top:8px}.balance-legend span{display:inline-flex;align-items:center;gap:5px}.balance-legend i{width:12px;height:12px;border-radius:2px}#depositBalanceDate{width:auto;max-width:100%;margin:6px 0}
+
+.overview-help-heading{display:flex;align-items:center;gap:8px}.overview-help-heading h2,.overview-help-heading h3{margin-top:0;margin-bottom:0}.overview-help-button{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid #b8c7dc;border-radius:50%;background:#eef3fb;color:#31517f;font-size:17px;font-weight:800;padding:0}.overview-help-button:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}.overview-help-dialog{width:min(580px,calc(100% - 28px));max-height:85dvh;overflow-y:auto;border:1px solid #dfe6f0;border-radius:12px;padding:20px;color:#172033;background:#fff}.overview-help-dialog::backdrop{background:rgba(16,24,39,.45)}.overview-help-content,.overview-help-content .daily-breakdown{font-size:14px;line-height:1.8;color:#344054}.overview-help-content details{margin-top:12px}.overview-help-dialog form{margin:0}
+
+.overview-help-dialog>.panel-heading{flex-direction:row;align-items:center}.overview-help-dialog>.panel-heading h2{font-size:20px;margin:0}.overview-help-dialog>.panel-heading form{flex:none}

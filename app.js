@@ -211,7 +211,7 @@ function renderFxLedger() {
   const maxYear = Math.max(2026, new Date().getFullYear(), fxYear, ...storedYears);
   yearSelect.replaceChildren(...Array.from({ length: maxYear - 2026 + 2 }, (_, index) => new Option(`${2026 + index}年`, String(2026 + index))));
   yearSelect.value = String(fxYear);
-  document.querySelector("#fxEditingScope").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : `${ownerName(selectedOwnerId)}さんの損益を入力できます。入力内容は自動保存されます。`;
+  document.querySelector("#fxEditingScope").textContent = aggregate ? "全員合算（閲覧のみ）" : `${ownerName(selectedOwnerId)}さんの損益を入力できます。入力内容は自動保存されます。`;
   document.querySelector("#addFxCompanyButton").disabled = aggregate;
   document.querySelector("#fxCompanyEmpty").hidden = fxLedger.companies.length > 0;
   const head = document.querySelector("#fxLedgerHead");
@@ -266,11 +266,11 @@ function renderFxLedger() {
   principalInput.value = fxHedgeRatio().fxPrincipal || "";
   principalInput.disabled = aggregate;
   principalInput.removeAttribute("aria-invalid");
-  document.querySelector("#fxPrincipalSaveStatus").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : "USDJPYショートの保有数量をUSDで入力してください。";
+  document.querySelector("#fxPrincipalSaveStatus").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : "";
   document.querySelector("#fxLegacyPanel").hidden = fxLegacyTotal() === 0;
   const updates = fxScopeOwners().map(owner => fxOwnerData(owner.id).updatedAt).filter(Boolean).sort();
-  document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `最終更新：${new Date(updates[updates.length - 1]).toLocaleString("ja-JP")}` : "現在の損益を上書き入力してください。月ごとの累積ではありません。";
-  setFxSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。");
+  document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `最終更新：${new Date(updates[updates.length - 1]).toLocaleString("ja-JP")}` : "";
+  setFxSaveStatus(aggregate ? "全員合算を表示中" : "自動保存");
   setFxSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。", false, "fxUnrealizedSaveStatus");
   refreshFxTotals();
 }
@@ -508,7 +508,7 @@ function renderOwnerControls() {
   selector.value = selectedOwnerId;
   formSelector.replaceChildren(...owners.map(o => new Option(o.name, o.id)));
   formSelector.value = owners.some(o => o.id === previous) ? previous : DEFAULT_OWNER_ID;
-  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "全員の預金を合算して表示しています。余剰資金・FX未実現損益は概要、FX実現損益はFXタブで保有者ごとに入力できます。" : `${ownerName(selectedOwnerId)}さんの預金を表示しています。`;
+  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "全員合算を表示中" : `${ownerName(selectedOwnerId)}さんの預金を表示しています。`;
   document.querySelector("#renameOwnerButton").disabled = selectedOwnerId === "all";
   [els.surplusAmount, els.surplusAnnualRate, els.clearSurplus, els.fxSettledProfit, els.fxUnsettledProfit].forEach(el => el.disabled = selectedOwnerId === "all");
 }
@@ -1322,7 +1322,7 @@ function renderProfitSeriesControls() {
     input.closest("label").classList.toggle("selected", input.checked);
   });
   document.querySelector("#profitSeriesStatus").textContent = selectedProfitKeys.size
-    ? `${selectedProfitKeys.size}種類を表示中。黒線・集計額・日別内訳は選択した種類の合計です。`
+    ? `${selectedProfitKeys.size}種類を表示中`
     : "表示する損益を選択してください。";
 }
 
@@ -1574,10 +1574,10 @@ function renderMonthlyOperatingYield() {
   const currencyLabel = yieldCurrency === "all" ? "合計" : yieldCurrency;
   document.querySelector("#yieldCurrency").value = yieldCurrency;
   document.querySelector("#yieldCurrencyNote").textContent = yieldCurrency === "JPY"
-    ? "JPY定期預金のみで計算します。預金の為替差損益・ヘッジ実現損益は含めません。"
+    ? "円建て・ヘッジ損益なし"
     : yieldCurrency === "USD"
-      ? "USD定期預金のみを預入時レートで円換算し、ヘッジ実現損益を含めて計算します。"
-      : "全登録通貨の定期預金とヘッジ実現損益を合算して計算します。すべて円換算です。";
+      ? "円換算・ヘッジ実現損益込み"
+      : "円換算・全通貨合算";
   document.querySelector("#monthlyYieldTitle").textContent = `${profitYear}年 月ごとの実運用利回り（年率換算）`;
   document.querySelector("#monthlyYieldCaption").textContent = `${profitYear}年 ${currencyLabel}の月別年率換算利回りと計算内訳`;
   const body = document.querySelector("#monthlyYieldBody");
@@ -2243,3 +2243,14 @@ document.querySelector("#productHistory").addEventListener("change", event => {
   if (event.target.value) document.querySelector("#productName").value = event.target.value;
 });
 ["bankName", "productName"].forEach(id => document.querySelector("#" + id).addEventListener("input", renderDepositHistory));
+
+document.querySelectorAll("[data-overview-help]").forEach(button => {
+  button.addEventListener("click", () => document.getElementById(button.dataset.overviewHelp).showModal());
+});
+document.querySelectorAll(".overview-help-dialog").forEach(dialog => {
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+});
