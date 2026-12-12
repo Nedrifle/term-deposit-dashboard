@@ -149,3 +149,5 @@ dialog form{padding:22px}
 .hedge-ratio-result{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding:8px 10px;background:#f2f6fc;border-radius:6px}.hedge-ratio-result span{font-size:13px;font-weight:700}.hedge-ratio-result strong{font-size:21px}#fxPrincipalSaveStatus.negative{color:#b42318}#fxPrincipalUsd[aria-invalid=true]{border-color:#b42318;background:#fff0f0}
 
 .surplus-results{display:grid;gap:8px;min-width:0}
+
+.balance-chart-scroll{overflow-x:auto}#depositBalanceChart{display:block;width:100%;min-width:640px}.balance-legend{display:flex;gap:8px 14px;flex-wrap:wrap;font-size:12px;margin-top:8px}.balance-legend span{display:inline-flex;align-items:center;gap:5px}.balance-legend i{width:12px;height:12px;border-radius:2px}#depositBalanceDate{width:auto;max-width:100%;margin:6px 0}

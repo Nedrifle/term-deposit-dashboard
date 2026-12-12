@@ -1059,7 +1059,70 @@ function renderFxCalculationDetails() {
   });
 }
 
+function depositBalanceForecast(today = new Date()) {
+  const start = dateAtMidnight(today);
+  const deposits = visibleDeposits().filter(d => Number.isFinite(Number(d.annualRate)) && Number.isFinite(convertToYen(Number(d.principal), d)) && Number(d.principal) > 0);
+  const rates = [...new Set(deposits.filter(d => dateAtMidnight(d.startDate) <= addDays(start, 29) && dateAtMidnight(d.maturityDate) > start).map(d => Number(d.annualRate)))].sort((a, b) => a - b);
+  const days = Array.from({ length: 30 }, (_, index) => {
+    const date = addDays(start, index);
+    const balances = rates.map(rate => deposits.filter(d => Number(d.annualRate) === rate && isHeldOn(d, date)).reduce((sum, d) => sum + convertToYen(Number(d.principal), d), 0));
+    return { date, balances, total: balances.reduce((sum, amount) => sum + amount, 0) };
+  });
+  return { rates, days };
+}
+
+function renderDepositBalanceForecast() {
+  const model = depositBalanceForecast();
+  const svg = document.querySelector("#depositBalanceChart");
+  const legend = document.querySelector("#depositBalanceLegend");
+  const selector = document.querySelector("#depositBalanceDate");
+  const previous = selector.value;
+  svg.replaceChildren(); legend.replaceChildren();
+  const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
+  const add = (tag, attributes, text, parent = svg) => {
+    const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
+    if (text !== undefined) element.textContent = text;
+    parent.appendChild(element); return element;
+  };
+  add("title", {}, "今後30日の預金残高の推移（金利別・円換算）");
+  const max = Math.max(...model.days.map(day => day.total), 1) * 1.1;
+  const left = 85, top = 15, height = 240, width = 890, step = width / 30;
+  for (let index = 0; index <= 4; index++) {
+    const value = max * index / 4, y = top + height * (1 - index / 4);
+    add("line", { x1: left, x2: left + width, y1: y, y2: y, stroke: "#dfe6f0" });
+    add("text", { x: left - 8, y: y + 4, "text-anchor": "end", fill: "#667085", "font-size": 13 }, formatCompactYen(value));
+  }
+  model.days.forEach((day, index) => {
+    let bottom = 0;
+    day.balances.forEach((amount, rateIndex) => {
+      if (amount <= 0) return;
+      const rect = add("rect", { x: left + index * step + 1, y: top + height * (1 - (bottom + amount) / max), width: step - 2, height: height * amount / max, fill: colors[rateIndex] });
+      add("title", {}, `${formatDate(day.date)}｜年利${model.rates[rateIndex]}%：${formatYen(amount)}｜合計：${formatYen(day.total)}`, rect);
+      bottom += amount;
+    });
+    if ([0, 5, 10, 15, 20, 25, 29].includes(index)) add("text", { x: left + (index + 0.5) * step, y: 281, "text-anchor": "middle", fill: "#667085", "font-size": 13 }, `${day.date.getMonth() + 1}/${day.date.getDate()}`);
+  });
+  if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "対象期間の定期預金はありません。");
+  model.rates.forEach((rate, index) => {
+    const item = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`年利 ${rate}%`)); legend.appendChild(item);
+  });
+  selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date))));
+  if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
+  const showDetail = () => {
+    const day = model.days.find(day => profitDateValue(day.date) === selector.value) || model.days[0];
+    const detail = document.querySelector("#depositBalanceDetail");
+    detail.replaceChildren();
+    const total = document.createElement("strong"); total.textContent = `預金残高合計：${formatYen(day.total)}`; detail.appendChild(total);
+    model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${formatYen(day.balances[index])}`; detail.appendChild(row); });
+  };
+  selector.onchange = showDetail; showDetail();
+  document.querySelector("#depositBalanceSummary").textContent = `今日 ${formatYen(model.days[0].total)} → ${formatDate(model.days[29].date)} ${formatYen(model.days[29].total)}`;
+}
+
 function renderChart() {
+  renderDepositBalanceForecast();
   const canvas = els.chart;
   const ctx = canvas.getContext("2d");
   const cssWidth = Math.max(700, canvas.parentElement.clientWidth);

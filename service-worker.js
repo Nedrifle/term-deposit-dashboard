@@ -1,5 +1,5 @@
-const CACHE = "term-deposit-app-v49";
-const ASSETS = ["./","./index.html","./style-v48.css","./app-v48.js","./manifest.json"];
+const CACHE = "term-deposit-app-v50";
+const ASSETS = ["./","./index.html","./style-v49.css","./app-v49.js","./manifest.json"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
   self.skipWaiting();

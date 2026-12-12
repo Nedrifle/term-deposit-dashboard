@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>定期預金 利息ダッシュボード</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v48.css" />
+  <link rel="stylesheet" href="style-v49.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v48 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v49 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -224,6 +224,18 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><h2>今後30日の預金残高の推移</h2></div>
+      <p class="daily-breakdown">今日から30日間の運用中の定期預金元本を、登録金利（税引前年利）別に積み上げています。預入日を含み、満期日から残高に含めません。利息・普通預金・余剰資金・FX元本は含めません。外貨は登録済みの現在レートを期間中固定して円換算し、再預入は自動計上しません。</p>
+      <div class="balance-chart-scroll"><svg id="depositBalanceChart" viewBox="0 0 1000 300" role="img" aria-label="今後30日の預金残高の推移・金利別積み上げ棒グラフ"></svg></div>
+      <p class="daily-breakdown">グラフは横にスクロールできます。日付を選ぶと金利ごとの残高を確認できます。</p>
+      <div id="depositBalanceLegend" class="balance-legend"></div>
+      <p id="depositBalanceSummary" class="daily-breakdown"></p>
+      <label for="depositBalanceDate">残高を確認する日</label>
+      <select id="depositBalanceDate"></select>
+      <div id="depositBalanceDetail" class="daily-breakdown" aria-live="polite"></div>
     </section>
 
     <section class="panel">
@@ -490,6 +502,6 @@
       caches.keys().then(keys => keys.forEach(key => caches.delete(key)));
     }
   </script>
-  <script src="app-v48.js"></script>
+  <script src="app-v49.js"></script>
 </body>
 </html>
