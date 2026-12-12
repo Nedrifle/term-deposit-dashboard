@@ -853,6 +853,7 @@ function renderSummary() {
   setProfitValue(document.querySelector("#settledHedgeFx"), settledHedge);
   setProfitValue(document.querySelector("#unrealizedDepositFx"), breakdown.unrealized);
   setProfitValue(document.querySelector("#unsettledHedgeFx"), unsettledHedge);
+  setProfitValue(document.querySelector("#unrealizedFxSubtotal"), unrealizedTotal);
   setProfitValue(document.querySelector("#fxGainLoss"), fxTotal);
   const activeStatus = foreign.length
     ? `運用中 ${foreign.length}件（元本 ${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(foreignPrincipal)} USD）｜平均預入レート ${averageInitialFxRateText}円${currentRateText}`
