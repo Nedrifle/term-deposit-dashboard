@@ -1070,6 +1070,36 @@ function depositBalanceForecast(today = new Date()) {
   return { rates, days };
 }
 
+function bindForecastDateSelection(chart, selector, bounds, coordinateWidth, update) {
+  let origin = null, moved = false;
+  const choose = (index, reveal = false) => {
+    selector.selectedIndex = Math.max(0, Math.min(selector.options.length - 1, index));
+    update(reveal);
+  };
+  chart.onpointerdown = event => { origin = { x: event.clientX, y: event.clientY }; moved = false; };
+  chart.onpointermove = event => {
+    if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10) moved = true;
+  };
+  chart.onpointercancel = () => { moved = true; origin = null; };
+  chart.onclick = event => {
+    if (moved) { moved = false; origin = null; return; }
+    const rect = chart.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * coordinateWidth / rect.width;
+    const y = (event.clientY - rect.top) * bounds.coordinateHeight / rect.height;
+    if (x < bounds.left || x >= bounds.left + bounds.width || y < bounds.top || y > bounds.bottom) return;
+    choose(Math.floor((x - bounds.left) / bounds.width * selector.options.length));
+    origin = null;
+  };
+  chart.tabIndex = 0;
+  chart.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
+  chart.setAttribute("aria-roledescription", "タッチまたは左右キーで日付を選べるグラフ");
+  chart.onkeydown = event => {
+    const moves = { ArrowLeft: selector.selectedIndex - 1, ArrowRight: selector.selectedIndex + 1, Home: 0, End: selector.options.length - 1 };
+    if (!Object.hasOwn(moves, event.key)) return;
+    event.preventDefault(); choose(moves[event.key], true);
+  };
+}
+
 function revealForecastDay(chart, columnCenter, coordinateWidth) {
   const container = chart.parentElement;
   const position = columnCenter / coordinateWidth * chart.getBoundingClientRect().width;
@@ -1131,10 +1161,11 @@ function renderDepositBalanceForecast() {
     if (reveal) revealForecastDay(svg, left + (index + 0.5) * step, 1000);
     const detail = document.querySelector("#depositBalanceDetail");
     detail.replaceChildren();
-    const total = document.createElement("strong"); total.textContent = `預金残高合計：${formatYen(day.total)}`; detail.appendChild(total);
+    const total = document.createElement("strong"); total.textContent = `${formatDate(day.date)} 預金残高合計：${formatYen(day.total)}`; detail.appendChild(total);
     model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${formatYen(day.balances[index])}`; detail.appendChild(row); });
   };
   selector.onchange = () => showDetail(true); showDetail();
+  bindForecastDateSelection(svg, selector, { left, width, top, bottom: top + height, coordinateHeight: 300 }, 1000, showDetail);
   document.querySelector("#depositBalanceSummary").textContent = `今日 ${formatYen(model.days[0].total)} → ${formatDate(model.days[29].date)} ${formatYen(model.days[29].total)}`;
 }
 
@@ -1205,10 +1236,11 @@ function renderChart() {
     const index = model.days.indexOf(day); draw(index);
     if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
     const container = document.querySelector("#dailyBreakdown"); container.replaceChildren();
-    const total = document.createElement("strong"); total.textContent = `日次定期利息（税前）合計：${format(day.total)}`; container.appendChild(total);
+    const total = document.createElement("strong"); total.textContent = `${formatDate(day.date)} 日次定期利息（税前）合計：${format(day.total)}`; container.appendChild(total);
     model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${format(day.values[index])}`; container.appendChild(row); });
   };
   selector.onchange = () => detail(true); detail();
+  bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom: top + plotHeight, coordinateHeight: height }, width, detail);
 }
 
 function renderYieldChart() {

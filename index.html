@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>定期預金 利息ダッシュボード</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v52 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v53 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -228,8 +228,8 @@
 
       <div id="depositBalanceLegend" class="balance-legend"></div>
       <p id="depositBalanceSummary" class="daily-breakdown"></p>
-      <label for="depositBalanceDate">残高を確認する日</label>
-      <select id="depositBalanceDate"></select>
+      <p class="daily-breakdown">グラフをタッチして日付を選択</p>
+      <select id="depositBalanceDate" hidden aria-label="選択中の預金残高の日付"></select>
       <div id="depositBalanceDetail" class="daily-breakdown" aria-live="polite"></div>
     </section>
 
@@ -254,8 +254,8 @@
       </div>
 
       <div id="dailyInterestLegend" class="balance-legend"></div>
-      <label for="dailyInterestDate">利息を確認する日</label>
-      <select id="dailyInterestDate" style="width:auto;max-width:100%;margin:6px 0"></select>
+      <p class="daily-breakdown">グラフをタッチして日付を選択</p>
+      <select id="dailyInterestDate" hidden aria-label="選択中の日次利息の日付"></select>
       <div id="dailyBreakdown" class="daily-breakdown"></div>
     </section>
     </section>
@@ -514,8 +514,8 @@
           <p>未到来の月と平均残高0の月の利回りは「—」と表示します。表は横にスクロールできます。</p>
         </details></div></dialog>
 <dialog id="help-monthly-interest" class="overview-help-dialog" aria-labelledby="help-monthly-interest-title"><div class="panel-heading"><h2 id="help-monthly-interest-title">月ごとの損益（利息分）</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p id="monthlyProfitNote" class="daily-breakdown">定期利息と登録した普通預金利息を合算します。普通預金利息は税引後受取額を登録月の月末に計上し、税引前表示には含めません。損益種類フィルターにかかわらず、税引後利息の全額を表示します。税引後・円換算。実績は今日まで、予測は明日以降の登録済み預金から計算します。預金の為替差損益とFXタブの損益は、この利息表には含みません。外貨利息は満期後も預入時レートで円換算します。円転時との差額は確定為替差損益に含めます。</p></div></dialog>
-<dialog id="help-balance" class="overview-help-dialog" aria-labelledby="help-balance-title"><div class="panel-heading"><h2 id="help-balance-title">今後30日の預金残高</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">今日から30日間の運用中の定期預金元本を、登録金利（税引前年利）別に積み上げています。預入日を含み、満期日から残高に含めません。利息・普通預金・余剰資金・FX元本は含めません。外貨は登録済みの現在レートを期間中固定して円換算し、再預入は自動計上しません。</p><p class="daily-breakdown">グラフは横にスクロールできます。日付を選ぶと金利ごとの残高を確認でき、選択した日の棒を強調します。画面外の場合は横にスクロールして表示します。</p></div></dialog>
-<dialog id="help-daily" class="overview-help-dialog" aria-labelledby="help-daily-title"><div class="panel-heading"><h2 id="help-daily-title">日次定期利息（税前）</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">税引前の定期預金利息を登録金利別に積み上げています。JPYは円、USDはUSD、合計は預入時レートで円換算します。預入日を含み、満期日は含めません。普通預金利息・余剰資金は含めません。グラフは横にスクロールでき、選択した日の棒を強調します。</p></div></dialog>
-  <script src="app-v52.js"></script>
+<dialog id="help-balance" class="overview-help-dialog" aria-labelledby="help-balance-title"><div class="panel-heading"><h2 id="help-balance-title">今後30日の預金残高</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">今日から30日間の運用中の定期預金元本を、登録金利（税引前年利）別に積み上げています。預入日を含み、満期日から残高に含めません。利息・普通預金・余剰資金・FX元本は含めません。外貨は登録済みの現在レートを期間中固定して円換算し、再預入は自動計上しません。</p><p class="daily-breakdown">グラフは横にスクロールできます。グラフの棒をタッチすると金利ごとの残高を確認でき、選択した日の棒を強調します。画面外の場合は横にスクロールして表示します。</p></div></dialog>
+<dialog id="help-daily" class="overview-help-dialog" aria-labelledby="help-daily-title"><div class="panel-heading"><h2 id="help-daily-title">日次定期利息（税前）</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">税引前の定期預金利息を登録金利別に積み上げています。JPYは円、USDはUSD、合計は預入時レートで円換算します。預入日を含み、満期日は含めません。普通預金利息・余剰資金は含めません。グラフは横にスクロールでき、棒のタッチで日付を選択・強調します。左右キーでも選択できます。</p></div></dialog>
+  <script src="app-v53.js"></script>
 </body>
 </html>
