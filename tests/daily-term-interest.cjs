@@ -1,0 +1,16 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.resolve(__dirname,'..');
+const script=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script src="([^"]+)"/)[1];
+const c=vm.createContext({localStorage:{getItem:()=>null},window:{location:{hash:''}},document:{querySelector:()=>({}),querySelectorAll:()=>[]},crypto:{randomUUID:()=> 'test'},Date,Intl});
+vm.runInContext(fs.readFileSync(path.join(root,script),'utf8').split('els.form.addEventListener("submit"')[0],c);
+const run=s=>vm.runInContext(s,c);
+const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
+run(`selectedOwnerId='self';state.deposits=[normalizeDeposit({currency:'JPY',principal:365000,annualRate:1,taxRate:99,startDate:'2026-01-01',maturityDate:'2026-01-03'}),normalizeDeposit({currency:'USD',principal:1000,annualRate:3.65,taxRate:99,initialFxRate:100,fxRate:200,startDate:'2026-01-02',maturityDate:'2026-01-04'})];`);
+near(run('dailyTermInterestForecast(new Date(2026,0,2)).days[0].total'),20);
+near(run("dailyTermInterestForecast(new Date(2026,0,2),'JPY').days[0].total"),10);
+near(run("dailyTermInterestForecast(new Date(2026,0,2),'USD').days[0].total"),0.1);
+near(run('dailyTermInterestForecast(new Date(2026,0,2)).days[1].total'),10);
+near(run('dailyTermInterestForecast(new Date(2026,0,2)).days[2].total'),0);
+assert.equal(run('dailyTermInterestForecast().days.length'),30);
+assert.equal(run("dailyTermInterestForecast(new Date(2026,0,2),'JPY').rates.join()"),'1');
+console.log('PASS daily term interest: gross-only, native currencies, initial FX aggregate, rate grouping, start and maturity boundaries');

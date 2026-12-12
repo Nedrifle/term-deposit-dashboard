@@ -38,7 +38,6 @@ const state = {
   deposits: loadDeposits(),
   surplusFunds: scopedSettings("surplusFunds"),
   fxHedge: scopedSettings("fxHedge"),
-  taxMode: "net",
 };
 
 const els = {
@@ -55,7 +54,7 @@ const els = {
   profitChart: document.querySelector("#profitChart"),
   yieldChart: document.querySelector("#yieldChart"),
   fxCalculationDetails: document.querySelector("#fxCalculationDetails"),
-  taxMode: document.querySelector("#taxMode"),
+  dailyInterestCurrency: document.querySelector("#dailyInterestCurrency"),
   manualUsdRate: document.querySelector("#manualUsdRate"),
   applyFxRate: document.querySelector("#applyFxRateButton"),
   fxSettledProfit: document.querySelector("#fxSettledProfit"),
@@ -1121,74 +1120,65 @@ function renderDepositBalanceForecast() {
   document.querySelector("#depositBalanceSummary").textContent = `今日 ${formatYen(model.days[0].total)} → ${formatDate(model.days[29].date)} ${formatYen(model.days[29].total)}`;
 }
 
+function dailyTermInterestForecast(today = new Date(), currency = "all") {
+  if (!["all", "JPY", "USD"].includes(currency)) currency = "all";
+  const deposits = visibleDeposits().filter(d => currency === "all" || d.currency === currency);
+  const start = dateAtMidnight(today), last = addDays(start, 29);
+  const rates = [...new Set(deposits.filter(d => dateAtMidnight(d.startDate) <= last && dateAtMidnight(d.maturityDate) > start).map(d => Number(d.annualRate)))].filter(Number.isFinite).sort((a, b) => a - b);
+  return { currency, rates, days: Array.from({ length: 30 }, (_, index) => {
+    const date = addDays(start, index);
+    const values = rates.map(rate => deposits.filter(d => Number(d.annualRate) === rate && isHeldOn(d, date)).reduce((sum, d) => sum + grossDailyInterest(d) * (currency === "all" ? interestConversionRate(d) : 1), 0));
+    return { date, values, total: values.reduce((sum, value) => sum + value, 0) };
+  }) };
+}
+
 function renderChart() {
   renderDepositBalanceForecast();
-  const canvas = els.chart;
-  const ctx = canvas.getContext("2d");
-  const cssWidth = Math.max(700, canvas.parentElement.clientWidth);
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = cssWidth * ratio;
-  canvas.height = 280 * ratio;
-  canvas.style.width = `${cssWidth}px`;
-  canvas.style.height = "280px";
-  ctx.scale(ratio, ratio);
-
-  const width = cssWidth;
-  const height = 280;
-  const padding = { left: 72, right: 24, top: 22, bottom: 56 };
-  const net = state.taxMode === "net";
-  const today = dateAtMidnight(new Date());
-  const points = Array.from({length:30}, (_,i) => {
-    const date = addDays(today, i);
-    return { date, value: totalInterestOn(date, net) };
-  });
-  const max = Math.max(...points.map(p => p.value), 1);
-  const plotW = width - padding.left - padding.right;
-  const plotH = height - padding.top - padding.bottom;
-
-  ctx.clearRect(0,0,width,height);
-  ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillStyle = "#667085";
-  ctx.strokeStyle = "#e2e8f0";
-  ctx.lineWidth = 1;
-
-  for (let i=0;i<=4;i++) {
-    const y = padding.top + plotH * i / 4;
-    ctx.beginPath(); ctx.moveTo(padding.left,y); ctx.lineTo(width-padding.right,y); ctx.stroke();
-    const value = max * (1 - i/4);
-    ctx.fillText(formatYen(value), 4, y + 4);
+  const model = dailyTermInterestForecast(new Date(), document.querySelector("#dailyInterestCurrency").value);
+  const format = value => model.currency === "USD"
+    ? `${new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} USD` : formatYenPrecise(value);
+  const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
+  const canvas = els.chart, ctx = canvas.getContext("2d");
+  const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio; canvas.height = height * ratio;
+  canvas.style.width = `${width}px`; canvas.style.height = `${height}px`; ctx.scale(ratio, ratio);
+  const left = 100, top = 20, plotHeight = 210, plotWidth = width - left - 20;
+  const max = Math.max(...model.days.map(day => day.total), 0.01) * 1.1;
+  ctx.clearRect(0, 0, width, height); ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+  ctx.fillStyle = "#667085"; ctx.strokeStyle = "#dfe6f0";
+  for (let index = 0; index <= 4; index++) {
+    const y = top + plotHeight * (1 - index / 4);
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - 20, y); ctx.stroke();
+    ctx.fillText(format(max * index / 4), 2, y + 4);
   }
-
-  ctx.strokeStyle = "#2f6fed";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  points.forEach((p,i) => {
-    const x = padding.left + plotW * i / (points.length - 1);
-    const y = padding.top + plotH * (1 - p.value/max);
-    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-  });
-  ctx.stroke();
-
-  ctx.fillStyle = "rgba(47,111,237,.12)";
-  ctx.lineTo(width-padding.right, height-padding.bottom);
-  ctx.lineTo(padding.left, height-padding.bottom);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#667085";
-  [0,7,14,21,29].forEach(i => {
-    const x = padding.left + plotW * i / (points.length - 1);
-    ctx.fillText(formatDate(points[i].date), x - 14, height - 22);
-  });
-
-  const changes = [];
-  for (let i=0;i<points.length;i++) {
-    if (i===0 || Math.abs(points[i].value - points[i-1].value) > 0.5) {
-      changes.push(`${formatDate(points[i].date)}：${formatYen(points[i].value)}`);
+  const step = plotWidth / 30;
+  model.days.forEach((day, index) => {
+    let bottom = 0;
+    day.values.forEach((value, rateIndex) => {
+      ctx.fillStyle = colors[rateIndex];
+      ctx.fillRect(left + index * step + 1, top + plotHeight * (1 - (bottom + value) / max), step - 2, plotHeight * value / max);
+      bottom += value;
+    });
+    if ([0, 5, 10, 15, 20, 25, 29].includes(index)) {
+      ctx.fillStyle = "#667085"; ctx.fillText(`${day.date.getMonth() + 1}/${day.date.getDate()}`, left + index * step - 3, 260);
     }
-  }
-  document.querySelector("#dailyBreakdown").textContent =
-    changes.length ? `利息が変わる日：${changes.join(" ／ ")}` : "今後30日の日次利息は一定です。";
+  });
+  if (!model.rates.length) { ctx.fillStyle = "#667085"; ctx.fillText("対象期間の定期預金はありません。", left + 40, 120); }
+  const legend = document.querySelector("#dailyInterestLegend"); legend.replaceChildren();
+  model.rates.forEach((rate, index) => {
+    const item = document.createElement("span"), swatch = document.createElement("i");
+    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`年利 ${rate}%`)); legend.appendChild(item);
+  });
+  const selector = document.querySelector("#dailyInterestDate"), previous = selector.value;
+  selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date))));
+  if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
+  const detail = () => {
+    const day = model.days.find(day => profitDateValue(day.date) === selector.value) || model.days[0];
+    const container = document.querySelector("#dailyBreakdown"); container.replaceChildren();
+    const total = document.createElement("strong"); total.textContent = `日次定期利息（税前）合計：${format(day.total)}`; container.appendChild(total);
+    model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${format(day.values[index])}`; container.appendChild(row); });
+  };
+  selector.onchange = detail; detail();
 }
 
 function renderYieldChart() {
@@ -2002,8 +1992,7 @@ els.form.addEventListener("submit", event => {
 els.add.addEventListener("click", () => openDialog());
 els.close.addEventListener("click", () => els.dialog.close());
 els.cancel.addEventListener("click", () => els.dialog.close());
-els.taxMode.addEventListener("change", e => {
-  state.taxMode = e.target.value;
+els.dailyInterestCurrency.addEventListener("change", e => {
   renderChart();
 });
 els.applyFxRate.addEventListener("click", applyManualUsdRate);
