@@ -1719,6 +1719,25 @@ function render() {
   renderProfitChart();
 }
 
+function depositHistoryNames(field, bankName = "") {
+  return [...new Set(state.deposits
+    .filter(deposit => field !== "productName" || !bankName.trim() || String(deposit.bankName || "").trim() === bankName.trim())
+    .map(deposit => String(deposit[field] || "").trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "ja"));
+}
+
+function renderDepositHistory() {
+  const bank = document.querySelector("#bankName").value;
+  for (const [selectId, field, placeholder] of [["bankHistory", "bankName", "過去の金融機関から選択"], ["productHistory", "productName", "過去の商品から選択"]]) {
+    const select = document.querySelector("#" + selectId);
+    const names = depositHistoryNames(field, bank);
+    select.replaceChildren(new Option(names.length ? placeholder : "登録済みの候補なし（直接入力）", ""), ...names.map(name => new Option(name, name)));
+    const value = document.querySelector("#" + field).value;
+    select.value = names.includes(value) ? value : "";
+    select.disabled = names.length === 0;
+  }
+}
+
 function openDialog(deposit = null) {
   els.form.reset();
   document.querySelector("#ownerId").value = selectedOwnerId === "all" ? DEFAULT_OWNER_ID : selectedOwnerId;
@@ -1749,6 +1768,7 @@ function openDialog(deposit = null) {
     document.querySelector("#startDate").value = today.toISOString().slice(0,10);
     document.querySelector("#maturityDate").value = addDays(today,30).toISOString().slice(0,10);
   }
+  renderDepositHistory();
   els.dialog.showModal();
 }
 
@@ -2158,3 +2178,13 @@ document.querySelector("#fxPrincipalUsd").addEventListener("input", event => {
   saveFxLedger(); renderFxHedgeRatio();
   status.textContent = "保存しました（この端末内に自動保存）";
 });
+
+document.querySelector("#bankHistory").addEventListener("change", event => {
+  if (!event.target.value) return;
+  document.querySelector("#bankName").value = event.target.value;
+  renderDepositHistory();
+});
+document.querySelector("#productHistory").addEventListener("change", event => {
+  if (event.target.value) document.querySelector("#productName").value = event.target.value;
+});
+["bankName", "productName"].forEach(id => document.querySelector("#" + id).addEventListener("input", renderDepositHistory));
