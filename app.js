@@ -33,7 +33,7 @@ let yieldCurrency = localStorage.getItem(YIELD_CURRENCY_STORAGE_KEY) || "all";
 if (!["JPY", "USD", "all"].includes(yieldCurrency)) yieldCurrency = "all";
 const PROFIT_SELECTION_KEY = "term-deposit-profit-selection-v1";
 let selectedProfitKeys = loadProfitSelection();
-const APP_VIEWS = new Set(["dashboard", "active", "matured", "fx-details", "fx", "savings"]);
+const APP_VIEWS = new Set(["dashboard", "active", "matured", "data", "fx", "savings"]);
 let currentView = viewFromHash();
 const state = {
   deposits: loadDeposits(),
@@ -54,7 +54,6 @@ const els = {
   chart: document.querySelector("#interestChart"),
   profitChart: document.querySelector("#profitChart"),
   yieldChart: document.querySelector("#yieldChart"),
-  fxCalculationDetails: document.querySelector("#fxCalculationDetails"),
   dailyInterestCurrency: document.querySelector("#dailyInterestCurrency"),
   manualUsdRate: document.querySelector("#manualUsdRate"),
   applyFxRate: document.querySelector("#applyFxRateButton"),
@@ -69,7 +68,7 @@ const els = {
   importInput: document.querySelector("#importInput"),
   dashboardView: document.querySelector("#dashboardView"),
   depositsView: document.querySelector("#depositsView"),
-  fxDetailsView: document.querySelector("#fxDetailsView"),
+  dataView: document.querySelector("#dataView"),
   depositViewTitle: document.querySelector("#depositViewTitle"),
   activeNavCount: document.querySelector("#activeNavCount"),
   maturedNavCount: document.querySelector("#maturedNavCount"),
@@ -533,7 +532,7 @@ function applyView() {
   currentView = viewFromHash();
   els.dashboardView.hidden = currentView !== "dashboard";
   els.depositsView.hidden = currentView !== "active" && currentView !== "matured";
-  els.fxDetailsView.hidden = currentView !== "fx-details";
+  els.dataView.hidden = currentView !== "data";
   document.querySelector("#fxView").hidden = currentView !== "fx";
   if (currentView === "fx") renderFxLedger();
   document.querySelector("#savingsView").hidden = currentView !== "savings";
@@ -1004,83 +1003,6 @@ function renderDeposits() {
     });
 
     els.list.appendChild(node);
-  });
-}
-
-function renderFxCalculationDetails() {
-  els.fxCalculationDetails.innerHTML = "";
-  const today = dateAtMidnight(new Date());
-  const foreign = visibleDeposits()
-    .filter(deposit => deposit.currency === SUPPORTED_FOREIGN_CURRENCY)
-    .sort((a, b) => dateAtMidnight(a.maturityDate) - dateAtMidnight(b.maturityDate));
-
-  if (!foreign.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty-message";
-    empty.textContent = "USD預金の為替差損益明細はありません。";
-    els.fxCalculationDetails.appendChild(empty);
-    return;
-  }
-
-  const amountText = value => new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(value);
-  const rateText = value => new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 6 }).format(value);
-
-  foreign.forEach(deposit => {
-    const matured = isMaturedOn(deposit, today);
-    const started = today >= dateAtMidnight(deposit.startDate);
-    const status = matured ? "満期済み" : started ? "運用中" : "開始前";
-    const principal = Number(deposit.principal);
-    const initialRate = Number(deposit.initialFxRate);
-    const appliedPrincipalRate = matured ? Number(deposit.conversionFxRate) : Number(deposit.fxRate);
-    const principalReady = started && (!matured || appliedPrincipalRate > 0);
-    const principalGain = principalReady ? principalFxGainLoss(deposit, today) : 0;
-    const netInterest = maturityNetInterest(deposit);
-    const conversionRate = Number(deposit.conversionFxRate);
-    const interestReady = matured && conversionRate > 0;
-    const interestGain = interestReady ? interestFxGainLoss(deposit, today) : 0;
-
-    const row = document.createElement("article");
-    row.className = "fx-calculation-row";
-
-    const heading = document.createElement("div");
-    heading.className = "fx-calculation-title";
-    const title = document.createElement("strong");
-    title.textContent = deposit.productName;
-    const badge = document.createElement("span");
-    badge.textContent = `USD・${status}`;
-    heading.append(title, badge);
-
-    const period = document.createElement("p");
-    period.className = "fx-calculation-period";
-    const duration = Math.max(0, diffDays(deposit.startDate, deposit.maturityDate));
-    period.textContent = `運用期間：${deposit.startDate} → ${deposit.maturityDate}（${duration}日間）`;
-
-    const principalDetail = document.createElement("p");
-    principalDetail.textContent = !started
-      ? "元本：預入開始後に算定します。"
-      : principalReady
-        ? `元本：${amountText(principal)} USD ×（${rateText(appliedPrincipalRate)}円［${matured ? "円転時" : "現在"}］− ${rateText(initialRate)}円［預入時］）＝ ${formatYen(principalGain)}`
-        : "元本：円転時為替レートを入力してください。";
-
-    const interestDetail = document.createElement("p");
-    if (!matured) {
-      interestDetail.textContent = "税引後利息：預入時レートで円換算し、満期後の円転時に預入時レートとの差額を確定為替差損益に計上します。";
-    } else if (!interestReady) {
-      interestDetail.textContent = "税引後利息：円転時為替レートを入力してください（預入時レートとの差額を算定します）。";
-    } else {
-      interestDetail.textContent = `税引後利息：${amountText(netInterest)} USD ×（${rateText(conversionRate)}円［円転時］− ${rateText(initialRate)}円［預入時］）＝ ${formatYen(interestGain)}`;
-    }
-
-    const total = document.createElement("p");
-    total.className = "fx-calculation-total";
-    const totalLabel = !matured
-      ? "現在の為替差損益"
-      : principalReady && interestReady
-        ? "この預金の為替差損益"
-        : "為替差損益（入力済み分）";
-    total.textContent = `${totalLabel}：${formatYen(principalGain + interestGain)}`;
-    row.append(heading, period, principalDetail, interestDetail, total);
-    els.fxCalculationDetails.appendChild(row);
   });
 }
 
@@ -1864,7 +1786,6 @@ function render() {
   renderSurplusFunds();
   renderSummary();
   renderDeposits();
-  renderFxCalculationDetails();
   renderYieldChart();
   renderChart();
   renderProfitChart();
