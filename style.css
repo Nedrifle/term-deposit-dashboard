@@ -157,3 +157,5 @@ dialog form{padding:22px}
 .overview-help-dialog>.panel-heading{flex-direction:row;align-items:center}.overview-help-dialog>.panel-heading h2{font-size:20px;margin:0}.overview-help-dialog>.panel-heading form{flex:none}
 
 .fx-profit-line.subtotal{margin:3px 0;padding:4px 0;border-top:1px solid #dfe6f0;border-bottom:1px solid #dfe6f0}
+
+.forecast-amount-table{border-collapse:collapse;width:100%;max-width:540px;font-variant-numeric:tabular-nums}.forecast-amount-table caption{text-align:left;font-weight:700;margin-bottom:6px}.forecast-amount-table th{text-align:left;font-weight:400;padding:3px 12px 3px 0}.forecast-amount-table td{text-align:right;padding:3px 0;white-space:nowrap}.forecast-amount-table .forecast-total th,.forecast-amount-table .forecast-total td{font-weight:700;border-bottom:1px solid #dfe6f0;padding-bottom:6px}#surplusAmount{text-align:right;font-variant-numeric:tabular-nums}#surplusAmount[aria-invalid=true]{border-color:#b42318;background:#fff0f0}.surplus-result strong{font-variant-numeric:tabular-nums}

@@ -517,7 +517,7 @@ function renderOwnerControls() {
 function syncScopedInputs() {
   state.surplusFunds = scopedSettings("surplusFunds");
   state.fxHedge = scopedSettings("fxHedge");
-  els.surplusAmount.value = state.surplusFunds.amount || "";
+  formatSurplusAmount();
   els.surplusAnnualRate.value = state.surplusFunds.annualRate || "";
   els.fxSettledProfit.value = fxLegacyTotal() || "";
   els.fxUnsettledProfit.value = state.fxHedge.unsettledProfit || "";
@@ -787,6 +787,30 @@ function formatYen(value) {
   }).format(value || 0);
 }
 
+function formatWholeAmount(value, currency = "JPY") {
+  const amount = Math.trunc(Number(value) || 0);
+  return currency === "USD" ? new Intl.NumberFormat("ja-JP").format(amount) + " USD" : formatYen(amount);
+}
+
+function formatSurplusAmount() {
+  els.surplusAmount.value = state.surplusFunds.amount ? new Intl.NumberFormat("ja-JP").format(Math.trunc(state.surplusFunds.amount)) : "";
+}
+
+function renderForecastAmounts(container, date, title, totalValue, rates, values, format) {
+  container.replaceChildren();
+  const table = document.createElement("table"); table.className = "forecast-amount-table";
+  const caption = document.createElement("caption"); caption.textContent = formatDate(date) + " " + title; table.appendChild(caption);
+  const body = document.createElement("tbody");
+  const row = (label, amount, isTotal = false) => {
+    const tr = document.createElement("tr"); if (isTotal) tr.className = "forecast-total";
+    const th = document.createElement("th"); th.scope = "row"; th.textContent = label;
+    const td = document.createElement("td"); td.textContent = format(amount); tr.append(th, td); body.appendChild(tr);
+  };
+  row("合計", totalValue, true);
+  rates.forEach((rate, index) => row("年利 " + rate + "%", values[index]));
+  table.appendChild(body); container.appendChild(table);
+}
+
 function formatYenPrecise(value) {
   return new Intl.NumberFormat("ja-JP", {
     style: "currency", currency: "JPY", minimumFractionDigits: 2, maximumFractionDigits: 2
@@ -876,10 +900,10 @@ function renderSurplusFunds() {
   const annualInterest = state.surplusFunds.amount * (state.surplusFunds.annualRate / 100);
   const dailyInterest = annualInterest / 365;
   const netDailyInterest = dailyInterest * (1 - SURPLUS_TAX_RATE / 100);
-  els.surplusDailyInterest.textContent = formatYenPrecise(dailyInterest);
-  els.surplusDailyInterestNet.textContent = `（税引後 ${formatYenPrecise(netDailyInterest)}）`;
-  document.querySelector("#surplusAnnualInterest").textContent = formatYenPrecise(annualInterest);
-  document.querySelector("#surplusAnnualInterestNet").textContent = `（税引後 ${formatYenPrecise(annualInterest * (1 - SURPLUS_TAX_RATE / 100))}）`;
+  els.surplusDailyInterest.textContent = formatWholeAmount(dailyInterest);
+  els.surplusDailyInterestNet.textContent = `（税引後 ${formatWholeAmount(netDailyInterest)}）`;
+  document.querySelector("#surplusAnnualInterest").textContent = formatWholeAmount(annualInterest);
+  document.querySelector("#surplusAnnualInterestNet").textContent = `（税引後 ${formatWholeAmount(annualInterest * (1 - SURPLUS_TAX_RATE / 100))}）`;
 }
 
 function renderDeposits() {
@@ -1162,9 +1186,7 @@ function renderDepositBalanceForecast() {
     svg.setAttribute("aria-label", "金利別預金残高・選択日 " + profitDateValue(day.date));
     if (reveal) revealForecastDay(svg, left + (index + 0.5) * step, 1000);
     const detail = document.querySelector("#depositBalanceDetail");
-    detail.replaceChildren();
-    const total = document.createElement("strong"); total.textContent = `${formatDate(day.date)} 預金残高合計：${formatYen(day.total)}`; detail.appendChild(total);
-    model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${formatYen(day.balances[index])}`; detail.appendChild(row); });
+    renderForecastAmounts(detail, day.date, "預金残高", day.total, model.rates, day.balances, formatYen);
   };
   selector.onchange = () => showDetail(true); showDetail();
   bindForecastDateSelection(svg, selector, { left, width, top, bottom: top + height, coordinateHeight: 300 }, 1000, showDetail);
@@ -1186,8 +1208,7 @@ function dailyTermInterestForecast(today = new Date(), currency = "all") {
 function renderChart() {
   renderDepositBalanceForecast();
   const model = dailyTermInterestForecast(new Date(), document.querySelector("#dailyInterestCurrency").value);
-  const format = value => model.currency === "USD"
-    ? `${new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)} USD` : formatYenPrecise(value);
+  const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
   const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
   const canvas = els.chart, ctx = canvas.getContext("2d");
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
@@ -1237,9 +1258,8 @@ function renderChart() {
     const day = model.days.find(day => profitDateValue(day.date) === selector.value) || model.days[0];
     const index = model.days.indexOf(day); draw(index);
     if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
-    const container = document.querySelector("#dailyBreakdown"); container.replaceChildren();
-    const total = document.createElement("strong"); total.textContent = `${formatDate(day.date)} 日次定期利息（税前）合計：${format(day.total)}`; container.appendChild(total);
-    model.rates.forEach((rate, index) => { const row = document.createElement("div"); row.textContent = `年利 ${rate}%：${format(day.values[index])}`; container.appendChild(row); });
+    const container = document.querySelector("#dailyBreakdown");
+    renderForecastAmounts(container, day.date, "日次定期利息（税前）", day.total, model.rates, day.values, format);
   };
   selector.onchange = () => detail(true); detail();
   bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom: top + plotHeight, coordinateHeight: height }, width, detail);
@@ -2090,8 +2110,12 @@ els.fxUnsettledProfit.addEventListener("input", () => {
 });
 [els.surplusAmount, els.surplusAnnualRate].forEach(input => {
   input.addEventListener("input", () => {
+    const parsedAmount = parseFxAmount(els.surplusAmount.value);
+    const invalid = parsedAmount === null || parsedAmount < 0;
+    els.surplusAmount.setAttribute("aria-invalid", invalid ? "true" : "false");
+    if (invalid) return;
     state.surplusFunds = {
-      amount: Math.max(0, Number(els.surplusAmount.value) || 0),
+      amount: Math.trunc(parsedAmount),
       annualRate: Math.max(0, Number(els.surplusAnnualRate.value) || 0),
     };
     saveSurplusFunds();
@@ -2193,7 +2217,7 @@ window.addEventListener("resize", () => {
 });
 window.addEventListener("hashchange", applyView);
 
-els.surplusAmount.value = state.surplusFunds.amount || "";
+formatSurplusAmount();
 els.surplusAnnualRate.value = state.surplusFunds.annualRate || "";
 els.fxSettledProfit.value = fxLegacyTotal() || "";
 els.fxUnsettledProfit.value = state.fxHedge.unsettledProfit || "";
@@ -2337,3 +2361,5 @@ document.querySelector("#profitMonth").addEventListener("change", event => {
   profitDetailDate = null;
   renderProfitChart();
 });
+
+els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttribute("aria-invalid") !== "true") formatSurplusAmount(); });
