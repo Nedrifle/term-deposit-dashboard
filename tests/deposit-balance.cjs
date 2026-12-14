@@ -20,3 +20,5 @@ console.log('PASS 30-day balance forecast: rate grouping, current FX, start/matu
 
 run('depositHistoryYear=2028;depositHistoryMonth=2');assert.equal(run('depositHistoryPeriod().days'),29);assert.equal(run('depositBalanceForecast(new Date(2028,1,1),29).days.length'),29);assert.equal(run('dailyTermInterestForecast(new Date(2028,1,1),"all",29).days.length'),29);
 run('depositHistoryYear=2026;depositHistoryMonth=2');assert.equal(run('depositHistoryPeriod().days'),28);run('depositHistoryMonth=1');assert.equal(run('depositHistoryPeriod().days'),31);
+
+assert.equal(run("monthlyDailyAverage([{total:10},{total:0}])"),5);assert.equal(run("monthlyDailyAverage([])"),0);assert.equal(run("monthlyDailyAverage([{total:0.1},{total:0.2}])"),0.15000000000000002);

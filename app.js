@@ -1009,6 +1009,10 @@ function renderDeposits() {
 }
 
 // Derive colors from the rate itself, independent of month, owner and currency.
+function monthlyDailyAverage(days) {
+  return days.length ? days.reduce((sum, day) => sum + day.total, 0) / days.length : 0;
+}
+
 function depositRateColor(rate) {
   const key = String(Number(rate));
   let hash = 2166136261;
@@ -1087,6 +1091,7 @@ function renderDepositHistoryControls() {
 function renderDepositBalanceForecast() {
   const period = depositHistoryPeriod();
   const model = depositBalanceForecast(period.start, period.days);
+  const monthlyAverage = monthlyDailyAverage(model.days);
   const svg = document.querySelector("#depositBalanceChart");
   const legend = document.querySelector("#depositBalanceLegend");
   const selector = document.querySelector("#depositBalanceDate");
@@ -1117,6 +1122,10 @@ function renderDepositBalanceForecast() {
     });
     if ([0, 5, 10, 15, 20, 25, model.days.length - 1].includes(index)) add("text", { x: left + (index + 0.5) * step, y: 281, "text-anchor": "middle", fill: "#667085", "font-size": 13 }, `${day.date.getMonth() + 1}/${day.date.getDate()}`);
   });
+  const averageY = top + height * (1 - monthlyAverage / max);
+  add("line", { id: "depositBalanceAverageLine", x1: left, x2: left + width, y1: averageY, y2: averageY, stroke: "#344054", "stroke-width": 2, "stroke-dasharray": "7 4", "pointer-events": "none", "data-average": monthlyAverage });
+  add("text", { x: left + width - 6, y: Math.max(top + 14, averageY - 6), "text-anchor": "end", fill: "#344054", "font-size": 13, "font-weight": 700, stroke: "white", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" }, "月平均 " + formatWholeAmount(monthlyAverage));
+  document.querySelector("#depositBalanceAverage").textContent = "月平均残高：" + formatWholeAmount(monthlyAverage);
   if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "対象期間の定期預金はありません。");
   model.rates.forEach((rate, index) => {
     const item = document.createElement("span"), swatch = document.createElement("i");
@@ -1160,7 +1169,9 @@ function renderChart() {
   renderDepositBalanceForecast();
   const period = depositHistoryPeriod();
   const model = dailyTermInterestForecast(period.start, document.querySelector("#dailyInterestCurrency").value, period.days);
+  const monthlyAverage = monthlyDailyAverage(model.days);
   const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
+  document.querySelector("#dailyInterestAverage").textContent = "月平均日次利息：" + format(monthlyAverage);
   const colors = model.rates.map(depositRateColor);
   const canvas = els.chart, ctx = canvas.getContext("2d");
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
@@ -1191,6 +1202,14 @@ function renderChart() {
     }
   });
   if (!model.rates.length) { ctx.fillStyle = "#667085"; ctx.fillText("対象期間の定期預金はありません。", left + 40, 120); }
+  const averageY = top + plotHeight * (1 - monthlyAverage / max);
+  ctx.strokeStyle = "#344054"; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
+  ctx.beginPath(); ctx.moveTo(left, averageY); ctx.lineTo(left + plotWidth, averageY); ctx.stroke(); ctx.setLineDash([]);
+  const averageLabel = "月平均 " + format(monthlyAverage);
+  const labelX = left + plotWidth - ctx.measureText(averageLabel).width - 5, labelY = Math.max(top + 14, averageY - 6);
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(labelX - 3, labelY - 12, ctx.measureText(averageLabel).width + 6, 16);
+  ctx.fillStyle = "#344054"; ctx.fillText(averageLabel, labelX, labelY);
+  canvas.dataset.monthlyAverage = String(monthlyAverage);
   ctx.strokeStyle = "#172033"; ctx.lineWidth = 2;
   ctx.strokeRect(left + selectedIndex * step, top, step, plotHeight);
   ctx.lineWidth = 1; ctx.fillStyle = "#172033";
