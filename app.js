@@ -1008,6 +1008,15 @@ function renderDeposits() {
   });
 }
 
+// Derive colors from the rate itself, independent of month, owner and currency.
+function depositRateColor(rate) {
+  const key = String(Number(rate));
+  let hash = 2166136261;
+  for (const character of key) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  hash ^= hash >>> 16; hash = Math.imul(hash, 0x45d9f3b); hash ^= hash >>> 16;
+  return "hsl(" + ((hash >>> 0) % 360) + ",65%,52%)";
+}
+
 function depositBalanceForecast(today = new Date(), dayCount = 30) {
   const start = dateAtMidnight(today);
   const deposits = visibleDeposits().filter(d => Number.isFinite(Number(d.annualRate)) && Number.isFinite(convertToYen(Number(d.principal), d)) && Number(d.principal) > 0);
@@ -1083,7 +1092,7 @@ function renderDepositBalanceForecast() {
   const selector = document.querySelector("#depositBalanceDate");
   const previous = selector.value;
   svg.replaceChildren(); legend.replaceChildren();
-  const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
+  const colors = model.rates.map(depositRateColor);
   const add = (tag, attributes, text, parent = svg) => {
     const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
     Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, String(value)));
@@ -1152,7 +1161,7 @@ function renderChart() {
   const period = depositHistoryPeriod();
   const model = dailyTermInterestForecast(period.start, document.querySelector("#dailyInterestCurrency").value, period.days);
   const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
-  const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
+  const colors = model.rates.map(depositRateColor);
   const canvas = els.chart, ctx = canvas.getContext("2d");
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio; canvas.height = height * ratio;
