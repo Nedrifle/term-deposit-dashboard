@@ -1831,8 +1831,31 @@ function renderDepositHistory() {
   }
 }
 
+function maturityDateForTerm(startValue, months) {
+  const start = dateAtMidnight(startValue);
+  if (!Number.isFinite(start.getTime()) || !Number.isInteger(months) || months < 1 || months > 12) return "";
+  const target = new Date(start.getFullYear(), start.getMonth() + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(start.getDate(), lastDay));
+  return profitDateValue(target);
+}
+
+function suggestedTermMonths(deposit) {
+  if (Number.isInteger(Number(deposit.termMonths)) && Number(deposit.termMonths) >= 1 && Number(deposit.termMonths) <= 12) return Number(deposit.termMonths);
+  for (let months = 1; months <= 12; months++) {
+    if (maturityDateForTerm(deposit.startDate, months) === deposit.maturityDate) return months;
+  }
+  return 1;
+}
+
+function updateMaturityFromTerm() {
+  const maturity = maturityDateForTerm(document.querySelector("#startDate").value, Number(document.querySelector("#termMonths").value));
+  if (maturity) document.querySelector("#maturityDate").value = maturity;
+}
+
 function openDialog(deposit = null) {
   els.form.reset();
+  document.querySelector("#termMonths").value = "1";
   document.querySelector("#ownerId").value = selectedOwnerId === "all" ? DEFAULT_OWNER_ID : selectedOwnerId;
   document.querySelector("#taxRate").value = "20.315";
   document.querySelector("#dayBasis").value = "365";
@@ -1854,12 +1877,13 @@ function openDialog(deposit = null) {
       if (Number(deposit.interestReceiptFxRate) <= 0) document.querySelector("#interestReceiptFxRate").value = "";
       if (Number(deposit.conversionFxRate) <= 0) document.querySelector("#conversionFxRate").value = "";
     }
+    document.querySelector("#termMonths").value = String(suggestedTermMonths(deposit));
   } else {
     els.dialogTitle.textContent = "定期預金を登録";
     document.querySelector("#depositId").value = "";
     const today = dateAtMidnight(new Date());
-    document.querySelector("#startDate").value = today.toISOString().slice(0,10);
-    document.querySelector("#maturityDate").value = addDays(today,30).toISOString().slice(0,10);
+    document.querySelector("#startDate").value = profitDateValue(today);
+    updateMaturityFromTerm();
   }
   renderDepositHistory();
   els.dialog.showModal();
@@ -1904,6 +1928,7 @@ function validateFullBackup(backup) {
     if (!record(d) || typeof d.id !== "string" || !ownerIds.has(d.ownerId) || typeof d.currency !== "string" || !validDate(d.startDate) || !validDate(d.maturityDate) || d.startDate >= d.maturityDate) invalid();
     ["principal", "annualRate", "dayBasis", "taxRate", "initialFxRate", "fxRate", "interestReceiptFxRate", "conversionFxRate"].forEach(key => { if (!finite(d[key])) invalid(); });
     if (d.principal < 0 || d.dayBasis <= 0) invalid();
+    if (d.termMonths !== undefined && (!Number.isInteger(d.termMonths) || d.termMonths < 1 || d.termMonths > 12)) invalid();
   });
   const settings = read(OWNER_SETTINGS_KEY);
   if (!record(settings)) invalid();
@@ -1997,6 +2022,7 @@ els.form.addEventListener("submit", event => {
     annualRate: Number(document.querySelector("#annualRate").value),
     startDate: document.querySelector("#startDate").value,
     maturityDate: document.querySelector("#maturityDate").value,
+    termMonths: Number(document.querySelector("#termMonths").value),
     dayBasis: Number(document.querySelector("#dayBasis").value),
     taxRate: Number(document.querySelector("#taxRate").value),
     initialFxRate: Number(document.querySelector("#initialFxRate").value),
@@ -2086,7 +2112,7 @@ document.querySelector("#currency").addEventListener("change", e => {
 });
 
 els.export.addEventListener("click", () => {
-  const headers = ["id","ownerId","ownerName","bankName","productName","currency","principal","annualRate","startDate","maturityDate","dayBasis","taxRate","initialFxRate","fxRate","interestReceiptFxRate","conversionFxRate","afterMaturity","fxUpdatedAt"];
+  const headers = ["id","ownerId","ownerName","bankName","productName","currency","principal","annualRate","startDate","maturityDate","termMonths","dayBasis","taxRate","initialFxRate","fxRate","interestReceiptFxRate","conversionFxRate","afterMaturity","fxUpdatedAt"];
   const lines = [headers.join(",")].concat(state.deposits.map(d =>
     headers.map(h => `"${String(h === "ownerName" ? ownerName(d.ownerId) : d[h] ?? "").replaceAll('"','""')}"`).join(",")
   ));
@@ -2116,6 +2142,9 @@ els.importInput.addEventListener("change", async e => {
     obj.fxRate = Number(obj.fxRate);
     obj.interestReceiptFxRate = Number(obj.interestReceiptFxRate || 0);
     obj.conversionFxRate = Number(obj.conversionFxRate || 0);
+    if (obj.termMonths !== undefined && obj.termMonths !== "") obj.termMonths = Number(obj.termMonths);
+    else delete obj.termMonths;
+    if (obj.termMonths !== undefined && (!Number.isInteger(obj.termMonths) || obj.termMonths < 1 || obj.termMonths > 12)) delete obj.termMonths;
     obj.id = obj.id || crypto.randomUUID();
     if (obj.ownerName) {
       let owner = owners.find(o => o.name === obj.ownerName);
@@ -2310,3 +2339,5 @@ els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttr
   document.querySelector("#" + prefix + "HistoryYear").addEventListener("change", event => { depositHistoryYear = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
   document.querySelector("#" + prefix + "HistoryMonth").addEventListener("change", event => { depositHistoryMonth = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
 });
+
+["startDate", "termMonths"].forEach(id => document.querySelector("#" + id).addEventListener("change", updateMaturityFromTerm));

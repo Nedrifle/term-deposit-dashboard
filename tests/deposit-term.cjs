@@ -1,0 +1,17 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.resolve(__dirname,'..');
+const script=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script src="([^"]+)"/)[1];
+const c=vm.createContext({localStorage:{getItem:()=>null},window:{location:{hash:''}},document:{querySelector:()=>({}),querySelectorAll:()=>[]},crypto:{randomUUID:()=> 'test'},Date,Intl});
+vm.runInContext(fs.readFileSync(path.join(root,script),'utf8').split('els.form.addEventListener("submit"')[0],c);
+const run=s=>vm.runInContext(s,c);
+const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
+assert.equal(run("maturityDateForTerm('2026-12-14',3)"),'2027-03-14');
+assert.equal(run("maturityDateForTerm('2026-01-31',1)"),'2026-02-28');
+assert.equal(run("maturityDateForTerm('2028-01-31',1)"),'2028-02-29');
+assert.equal(run("maturityDateForTerm('2028-02-29',12)"),'2029-02-28');
+assert.equal(run("maturityDateForTerm('2026-12-14',12)"),'2027-12-14');
+assert.equal(run("maturityDateForTerm('2026-12-14',13)"),'');
+assert.equal(run("maturityDateForTerm('',3)"),'');
+assert.equal(run("suggestedTermMonths({startDate:'2026-12-14',maturityDate:'2027-03-14'})"),3);
+assert.equal(run("suggestedTermMonths({termMonths:6,startDate:'2026-12-14',maturityDate:'2027-06-15'})"),6);
+console.log('PASS calendar month term: requested example, year rollover, month end, leap years, 1-12 limits and legacy inference');
