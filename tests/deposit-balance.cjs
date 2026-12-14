@@ -17,3 +17,6 @@ run("selectedOwnerId='family'");assert.equal(run('depositBalanceForecast(new Dat
 run('state.deposits=[]');assert.equal(run('depositBalanceForecast().days[0].total'),0);
 assert.equal(run('depositBalanceForecast(new Date(2028,1,28)).days[1].date.getDate()'),29);
 console.log('PASS 30-day balance forecast: rate grouping, current FX, start/maturity dates, year/leap boundaries, owner aggregation and empty data');
+
+run('depositHistoryYear=2028;depositHistoryMonth=2');assert.equal(run('depositHistoryPeriod().days'),29);assert.equal(run('depositBalanceForecast(new Date(2028,1,1),29).days.length'),29);assert.equal(run('dailyTermInterestForecast(new Date(2028,1,1),"all",29).days.length'),29);
+run('depositHistoryYear=2026;depositHistoryMonth=2');assert.equal(run('depositHistoryPeriod().days'),28);run('depositHistoryMonth=1');assert.equal(run('depositHistoryPeriod().days'),31);

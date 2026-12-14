@@ -26,6 +26,8 @@ const PROFIT_SERIES = [
 let profitYear = Number(localStorage.getItem("term-deposit-profit-year-v1")) || new Date().getFullYear();
 if (!Number.isInteger(profitYear) || profitYear < 1000 || profitYear > 9999) profitYear = new Date().getFullYear();
 let profitMonth = 0;
+let depositHistoryYear = new Date().getFullYear();
+let depositHistoryMonth = new Date().getMonth() + 1;
 let profitChartModel = null;
 let profitDetailDate = null;
 const YIELD_CURRENCY_STORAGE_KEY = "term-deposit-yield-currency-v1";
@@ -1006,11 +1008,11 @@ function renderDeposits() {
   });
 }
 
-function depositBalanceForecast(today = new Date()) {
+function depositBalanceForecast(today = new Date(), dayCount = 30) {
   const start = dateAtMidnight(today);
   const deposits = visibleDeposits().filter(d => Number.isFinite(Number(d.annualRate)) && Number.isFinite(convertToYen(Number(d.principal), d)) && Number(d.principal) > 0);
-  const rates = [...new Set(deposits.filter(d => dateAtMidnight(d.startDate) <= addDays(start, 29) && dateAtMidnight(d.maturityDate) > start).map(d => Number(d.annualRate)))].sort((a, b) => a - b);
-  const days = Array.from({ length: 30 }, (_, index) => {
+  const rates = [...new Set(deposits.filter(d => dateAtMidnight(d.startDate) <= addDays(start, dayCount - 1) && dateAtMidnight(d.maturityDate) > start).map(d => Number(d.annualRate)))].sort((a, b) => a - b);
+  const days = Array.from({ length: dayCount }, (_, index) => {
     const date = addDays(start, index);
     const balances = rates.map(rate => deposits.filter(d => Number(d.annualRate) === rate && isHeldOn(d, date)).reduce((sum, d) => sum + convertToYen(Number(d.principal), d), 0));
     return { date, balances, total: balances.reduce((sum, amount) => sum + amount, 0) };
@@ -1057,8 +1059,25 @@ function revealForecastDay(chart, columnCenter, coordinateWidth) {
   }
 }
 
+function depositHistoryPeriod() {
+  return { start: new Date(depositHistoryYear, depositHistoryMonth - 1, 1), days: new Date(depositHistoryYear, depositHistoryMonth, 0).getDate() };
+}
+
+function renderDepositHistoryControls() {
+  const years = availableProfitYears();
+  if (!years.includes(depositHistoryYear)) years.push(depositHistoryYear);
+  years.sort((a, b) => a - b);
+  ["balance", "interest"].forEach(prefix => {
+    const year = document.querySelector("#" + prefix + "HistoryYear");
+    year.replaceChildren(...years.map(value => new Option(value + "年", String(value)))); year.value = String(depositHistoryYear);
+    const month = document.querySelector("#" + prefix + "HistoryMonth");
+    month.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); month.value = String(depositHistoryMonth);
+  });
+}
+
 function renderDepositBalanceForecast() {
-  const model = depositBalanceForecast();
+  const period = depositHistoryPeriod();
+  const model = depositBalanceForecast(period.start, period.days);
   const svg = document.querySelector("#depositBalanceChart");
   const legend = document.querySelector("#depositBalanceLegend");
   const selector = document.querySelector("#depositBalanceDate");
@@ -1071,9 +1090,9 @@ function renderDepositBalanceForecast() {
     if (text !== undefined) element.textContent = text;
     parent.appendChild(element); return element;
   };
-  add("title", {}, "今後30日の預金残高の推移（金利別・円換算）");
+  add("title", {}, "月別の預金残高の推移（金利別・円換算）");
   const max = Math.max(...model.days.map(day => day.total), 1) * 1.1;
-  const left = 85, top = 15, height = 240, width = 890, step = width / 30;
+  const left = 85, top = 15, height = 240, width = 890, step = width / model.days.length;
   for (let index = 0; index <= 4; index++) {
     const value = max * index / 4, y = top + height * (1 - index / 4);
     add("line", { x1: left, x2: left + width, y1: y, y2: y, stroke: "#dfe6f0" });
@@ -1087,7 +1106,7 @@ function renderDepositBalanceForecast() {
       add("title", {}, `${formatDate(day.date)}｜年利${model.rates[rateIndex]}%：${formatYen(amount)}｜合計：${formatYen(day.total)}`, rect);
       bottom += amount;
     });
-    if ([0, 5, 10, 15, 20, 25, 29].includes(index)) add("text", { x: left + (index + 0.5) * step, y: 281, "text-anchor": "middle", fill: "#667085", "font-size": 13 }, `${day.date.getMonth() + 1}/${day.date.getDate()}`);
+    if ([0, 5, 10, 15, 20, 25, model.days.length - 1].includes(index)) add("text", { x: left + (index + 0.5) * step, y: 281, "text-anchor": "middle", fill: "#667085", "font-size": 13 }, `${day.date.getMonth() + 1}/${day.date.getDate()}`);
   });
   if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "対象期間の定期預金はありません。");
   model.rates.forEach((rate, index) => {
@@ -1112,15 +1131,15 @@ function renderDepositBalanceForecast() {
   };
   selector.onchange = () => showDetail(true); showDetail();
   bindForecastDateSelection(svg, selector, { left, width, top, bottom: top + height, coordinateHeight: 300 }, 1000, showDetail);
-  document.querySelector("#depositBalanceSummary").textContent = `今日 ${formatYen(model.days[0].total)} → ${formatDate(model.days[29].date)} ${formatYen(model.days[29].total)}`;
+  document.querySelector("#depositBalanceSummary").textContent = `${formatDate(model.days[0].date)} ${formatYen(model.days[0].total)} → ${formatDate(model.days.at(-1).date)} ${formatYen(model.days.at(-1).total)}`;
 }
 
-function dailyTermInterestForecast(today = new Date(), currency = "all") {
+function dailyTermInterestForecast(today = new Date(), currency = "all", dayCount = 30) {
   if (!["all", "JPY", "USD"].includes(currency)) currency = "all";
   const deposits = visibleDeposits().filter(d => currency === "all" || d.currency === currency);
-  const start = dateAtMidnight(today), last = addDays(start, 29);
+  const start = dateAtMidnight(today), last = addDays(start, dayCount - 1);
   const rates = [...new Set(deposits.filter(d => dateAtMidnight(d.startDate) <= last && dateAtMidnight(d.maturityDate) > start).map(d => Number(d.annualRate)))].filter(Number.isFinite).sort((a, b) => a - b);
-  return { currency, rates, days: Array.from({ length: 30 }, (_, index) => {
+  return { currency, rates, days: Array.from({ length: dayCount }, (_, index) => {
     const date = addDays(start, index);
     const values = rates.map(rate => deposits.filter(d => Number(d.annualRate) === rate && isHeldOn(d, date)).reduce((sum, d) => sum + grossDailyInterest(d) * (currency === "all" ? interestConversionRate(d) : 1), 0));
     return { date, values, total: values.reduce((sum, value) => sum + value, 0) };
@@ -1128,8 +1147,10 @@ function dailyTermInterestForecast(today = new Date(), currency = "all") {
 }
 
 function renderChart() {
+  renderDepositHistoryControls();
   renderDepositBalanceForecast();
-  const model = dailyTermInterestForecast(new Date(), document.querySelector("#dailyInterestCurrency").value);
+  const period = depositHistoryPeriod();
+  const model = dailyTermInterestForecast(period.start, document.querySelector("#dailyInterestCurrency").value, period.days);
   const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
   const colors = model.rates.map((_, index) => `hsl(${(215 + index * 137.508) % 360},65%,52%)`);
   const canvas = els.chart, ctx = canvas.getContext("2d");
@@ -1138,7 +1159,7 @@ function renderChart() {
   canvas.style.width = `${width}px`; canvas.style.height = `${height}px`; ctx.scale(ratio, ratio);
   const left = 100, top = 20, plotHeight = 210, plotWidth = width - left - 20;
   const max = Math.max(...model.days.map(day => day.total), 0.01) * 1.1;
-  const step = plotWidth / 30;
+  const step = plotWidth / model.days.length;
   const draw = selectedIndex => {
   ctx.clearRect(0, 0, width, height); ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillStyle = "#667085"; ctx.strokeStyle = "#dfe6f0";
@@ -1156,7 +1177,7 @@ function renderChart() {
       bottom += value;
     });
     ctx.globalAlpha = 1;
-    if ([0, 5, 10, 15, 20, 25, 29].includes(index)) {
+    if ([0, 5, 10, 15, 20, 25, model.days.length - 1].includes(index)) {
       ctx.fillStyle = "#667085"; ctx.fillText(`${day.date.getMonth() + 1}/${day.date.getDate()}`, left + index * step - 3, 260);
     }
   });
@@ -2284,3 +2305,8 @@ document.querySelector("#profitMonth").addEventListener("change", event => {
 });
 
 els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttribute("aria-invalid") !== "true") formatSurplusAmount(); });
+
+["balance", "interest"].forEach(prefix => {
+  document.querySelector("#" + prefix + "HistoryYear").addEventListener("change", event => { depositHistoryYear = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
+  document.querySelector("#" + prefix + "HistoryMonth").addEventListener("change", event => { depositHistoryMonth = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
+});
