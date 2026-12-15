@@ -1221,10 +1221,6 @@ function renderChart() {
   const averageY = top + plotHeight * (1 - monthlyAverage / max);
   ctx.strokeStyle = "#344054"; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
   ctx.beginPath(); ctx.moveTo(left, averageY); ctx.lineTo(left + plotWidth, averageY); ctx.stroke(); ctx.setLineDash([]);
-  const averageLabel = "月平均 " + format(monthlyAverage);
-  const labelX = left + plotWidth - ctx.measureText(averageLabel).width - 5, labelY = Math.max(top + 14, averageY - 6);
-  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(labelX - 3, labelY - 12, ctx.measureText(averageLabel).width + 6, 16);
-  ctx.fillStyle = "#344054"; ctx.fillText(averageLabel, labelX, labelY);
   canvas.dataset.monthlyAverage = String(monthlyAverage);
   ctx.fillStyle = "#6941c6";
   for (let tick = 0; tick <= 4; tick++) {
@@ -1257,6 +1253,16 @@ function renderChart() {
   ctx.lineWidth = 1; ctx.fillStyle = "#172033";
   const selectedDay = model.days[selectedIndex];
   ctx.fillText("選択 " + (selectedDay.date.getMonth() + 1) + "/" + selectedDay.date.getDate(), Math.min(left + selectedIndex * step, left + plotWidth - 76), 12);
+  const drawAverageLabel = (text, x, lineY, color) => {
+    const y = Math.max(top + 14, lineY - 6), textWidth = ctx.measureText(text).width;
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(x - 3, y - 12, textWidth + 6, 16);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
+  };
+  drawAverageLabel("月平均利息 " + format(monthlyAverage), left + 5, averageY, "#344054");
+  if (averageYield !== null) {
+    const text = "月平均利率 " + formatYieldPercent(averageYield);
+    drawAverageLabel(text, left + plotWidth - ctx.measureText(text).width - 5, yieldY(averageYield), "#b54708");
+  }
   canvas.setAttribute("aria-label", "日次定期利息（税前）・選択日 " + profitDateValue(selectedDay.date));
   };
   const legend = document.querySelector("#dailyInterestLegend"); legend.replaceChildren();
