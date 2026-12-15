@@ -26,6 +26,8 @@ const PROFIT_SERIES = [
 let profitYear = Number(localStorage.getItem("term-deposit-profit-year-v1")) || new Date().getFullYear();
 if (!Number.isInteger(profitYear) || profitYear < 1000 || profitYear > 9999) profitYear = new Date().getFullYear();
 let profitMonth = 0;
+let confirmedProfitYear = new Date().getFullYear();
+let confirmedProfitMonth = new Date().getMonth() + 1;
 let depositHistoryYear = new Date().getFullYear();
 let depositHistoryMonth = new Date().getMonth() + 1;
 let profitChartModel = null;
@@ -1719,7 +1721,113 @@ function profitDisplayPeriod(year, month = 0) {
   return { start: new Date(year, month ? month - 1 : 0, 1), end: new Date(year, month || 12, 0) };
 }
 
+const CONFIRMED_PROFIT_SERIES = [
+  { key: "termInterest", name: "定期預金利息（税後）", color: "#2f6fed" },
+  { key: "savingsInterest", name: "普通預金利息（税後）", color: "#079455" },
+  { key: "depositFx", name: "確定損益_預金", color: "#8750c7" },
+  { key: "hedge", name: "確定損益_ヘッジ", color: "#f79009" },
+];
+
+function dailyConfirmedProfit(year, month, currency = "all") {
+  if (!["all", "JPY", "USD"].includes(currency)) currency = "all";
+  const start = new Date(year, month - 1, 1), count = new Date(year, month, 0).getDate();
+  const deposits = visibleDeposits().filter(d => currency === "all" || d.currency === currency);
+  const days = Array.from({ length: count }, (_, index) => {
+    const date = addDays(start, index);
+    const values = { termInterest: 0, savingsInterest: currency === "USD" ? 0 : savingsInterestOn(date), depositFx: 0, hedge: 0 };
+    let principal = 0;
+    deposits.forEach(d => {
+      values.termInterest += dailyInterestFor(d, date, true);
+      if (isHeldOn(d, date)) principal += convertToInitialYen(Number(d.principal), d);
+      if (d.currency === SUPPORTED_FOREIGN_CURRENCY && dateAtMidnight(d.maturityDate).getTime() === date.getTime()) {
+        values.depositFx += principalFxGainLoss(d, date) + interestFxGainLoss(d, date);
+      }
+    });
+    if (index === count - 1 && year >= 2026 && currency !== "JPY") {
+      const key = `${year}-${String(month).padStart(2, "0")}`;
+      values.hedge = fxScopeOwners().reduce((sum, owner) => sum + Object.values(fxOwnerData(owner.id).realized[key] || {}).reduce((subtotal, value) => subtotal + (Number(value) || 0), 0), 0);
+    }
+    const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+    const yieldProfit = total - values.savingsInterest;
+    return { date, values, total, principal, yieldProfit, yieldRate: principal > 0 ? yieldProfit / principal * 365 * 100 : null };
+  });
+  const principalDays = days.reduce((sum, day) => sum + day.principal, 0);
+  return { days, averageProfit: monthlyDailyAverage(days), averageYield: principalDays > 0 ? days.reduce((sum, day) => sum + day.yieldProfit, 0) / principalDays * 365 * 100 : null };
+}
+
+function renderConfirmedProfitChart() {
+  const yearSelect = document.querySelector("#confirmedProfitYear"), monthSelect = document.querySelector("#confirmedProfitMonth");
+  const years = [...new Set([...availableProfitYears(), confirmedProfitYear])].sort((a, b) => a - b);
+  yearSelect.replaceChildren(...years.map(year => new Option(year + "年", String(year)))); yearSelect.value = String(confirmedProfitYear);
+  monthSelect.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); monthSelect.value = String(confirmedProfitMonth);
+  const model = dailyConfirmedProfit(confirmedProfitYear, confirmedProfitMonth, document.querySelector("#confirmedProfitCurrency").value);
+  const canvas = document.querySelector("#confirmedProfitChart"), ctx = canvas.getContext("2d");
+  const width = Math.max(700, canvas.parentElement.clientWidth), height = 330, ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio; canvas.height = height * ratio; canvas.style.width = width + "px"; canvas.style.height = height + "px"; ctx.scale(ratio, ratio);
+  const left = 100, right = width - 90, top = 24, bottom = 280, plotWidth = right - left, plotHeight = bottom - top, step = plotWidth / model.days.length;
+  const positive = day => Object.values(day.values).reduce((sum, value) => sum + Math.max(0, value), 0);
+  const negative = day => Object.values(day.values).reduce((sum, value) => sum + Math.min(0, value), 0);
+  const low = Math.min(0, ...model.days.map(negative)), high = Math.max(1, ...model.days.map(positive));
+  const min = low < 0 ? low * 1.1 : 0, max = high * 1.1, yFor = value => top + (max - value) / (max - min) * plotHeight;
+  const yieldLow = Math.min(0, ...model.days.map(day => day.yieldRate || 0), model.averageYield || 0);
+  const yieldHigh = Math.max(0.1, ...model.days.map(day => day.yieldRate || 0), model.averageYield || 0);
+  const yieldMin = yieldLow < 0 ? yieldLow * 1.1 : 0, yieldMax = yieldHigh * 1.1;
+  const yYield = value => top + (yieldMax - value) / (yieldMax - yieldMin) * plotHeight;
+  const label = (text, x, lineY, color) => {
+    const y = Math.max(top + 13, Math.min(bottom - 4, lineY - 6)), size = ctx.measureText(text).width;
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(x - 2, y - 12, size + 4, 16); ctx.fillStyle = color; ctx.fillText(text, x, y);
+  };
+  const draw = selected => {
+    ctx.clearRect(0, 0, width, height); ctx.font = "12px -apple-system,BlinkMacSystemFont,sans-serif"; ctx.lineWidth = 1;
+    for (let index = 0; index <= 4; index++) {
+      const value = min + (max - min) * index / 4, y = yFor(value);
+      ctx.strokeStyle = "#dfe6f0"; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+      ctx.fillStyle = "#667085"; ctx.fillText(formatWholeAmount(value), 2, y + 4);
+      ctx.fillStyle = "#6941c6"; const rate = yieldMin + (yieldMax - yieldMin) * index / 4;
+      ctx.fillText(new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(rate) + "%", right + 7, yYield(rate) + 4);
+    }
+    model.days.forEach((day, index) => {
+      let plus = 0, minus = 0; ctx.globalAlpha = index === selected ? 1 : 0.3;
+      CONFIRMED_PROFIT_SERIES.forEach(series => {
+        const value = day.values[series.key], base = value >= 0 ? plus : minus;
+        ctx.fillStyle = series.color;
+        ctx.fillRect(left + index * step + 1, Math.min(yFor(base), yFor(base + value)), step - 2, Math.abs(yFor(base + value) - yFor(base)));
+        if (value >= 0) plus += value; else minus += value;
+      });
+      ctx.globalAlpha = 1;
+      if ([0, 5, 10, 15, 20, 25, model.days.length - 1].includes(index)) { ctx.fillStyle = "#667085"; ctx.fillText(formatDate(day.date), left + index * step - 3, 310); }
+    });
+    ctx.strokeStyle = "#98a2b3"; ctx.beginPath(); ctx.moveTo(left, yFor(0)); ctx.lineTo(right, yFor(0)); ctx.stroke();
+    const horizontal = (value, y, color) => { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(left, y(value)); ctx.lineTo(right, y(value)); ctx.stroke(); ctx.setLineDash([]); };
+    horizontal(model.averageProfit, yFor, "#344054");
+    if (model.averageYield !== null) horizontal(model.averageYield, yYield, "#b54708");
+    ctx.strokeStyle = "#6941c6"; ctx.lineWidth = 2.5; ctx.beginPath(); let connected = false;
+    model.days.forEach((day, index) => { if (day.yieldRate === null) { connected = false; return; } const x = left + (index + 0.5) * step, y = yYield(day.yieldRate); if (connected) ctx.lineTo(x, y); else ctx.moveTo(x, y); connected = true; }); ctx.stroke();
+    ctx.fillStyle = "#6941c6"; model.days.forEach((day, index) => { if (day.yieldRate === null) return; ctx.beginPath(); ctx.arc(left + (index + 0.5) * step, yYield(day.yieldRate), 2, 0, Math.PI * 2); ctx.fill(); });
+    ctx.strokeStyle = "#172033"; ctx.lineWidth = 2; ctx.strokeRect(left + selected * step, top, step, plotHeight); ctx.lineWidth = 1;
+    label("月平均損益 " + formatWholeAmount(model.averageProfit), left + 5, yFor(model.averageProfit), "#344054");
+    if (model.averageYield !== null) { const text = "月平均利率 " + formatYieldPercent(model.averageYield); label(text, right - ctx.measureText(text).width - 5, yYield(model.averageYield), "#b54708"); }
+    ctx.fillStyle = "#172033"; ctx.fillText("選択 " + formatDate(model.days[selected].date), Math.min(left + selected * step, right - 75), 14); ctx.fillStyle = "#6941c6"; ctx.fillText("年率", right + 7, 14);
+    canvas.dataset.averageProfit = String(model.averageProfit); canvas.dataset.averageYield = model.averageYield === null ? "" : String(model.averageYield);
+    canvas.setAttribute("aria-label", "日別確定損益・選択日 " + profitDateValue(model.days[selected].date));
+  };
+  const legend = document.querySelector("#confirmedProfitLegend"); legend.replaceChildren();
+  [...CONFIRMED_PROFIT_SERIES, { name: "日別実運用利回り（右軸）", color: "#6941c6", line: true }, { name: "月平均利回り（右軸）", color: "#b54708", dashed: true }, { name: "月平均損益（左軸）", color: "#344054", dashed: true }].forEach(series => { const item = document.createElement("span"), swatch = document.createElement("i"); if (series.line || series.dashed) swatch.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + (series.dashed ? "dashed " : "solid ") + series.color; else swatch.style.backgroundColor = series.color; item.append(swatch, document.createTextNode(series.name)); legend.appendChild(item); });
+  document.querySelector("#confirmedProfitAverage").textContent = "月平均損益：" + formatWholeAmount(model.averageProfit) + "｜月平均利回り：" + formatYieldPercent(model.averageYield);
+  const selector = document.querySelector("#confirmedProfitDate"), previous = selector.value;
+  selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date)))); if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
+  const detail = (reveal = false) => {
+    const index = selector.selectedIndex, day = model.days[index]; draw(index); if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
+    const container = document.querySelector("#confirmedProfitDetail");
+    renderForecastAmounts(container, day.date, "日別確定損益", day.total, CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => day.values[series.key]), formatWholeAmount);
+    container.querySelectorAll("tbody tr").forEach((row, index) => { if (index) row.querySelector("th").textContent = CONFIRMED_PROFIT_SERIES[index - 1].name; if ((index ? day.values[CONFIRMED_PROFIT_SERIES[index - 1].key] : day.total) < 0) row.querySelector("td").style.color = "#b42318"; });
+    const row = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td"); th.scope = "row"; th.textContent = "実運用利回り（年率）"; td.textContent = formatYieldPercent(day.yieldRate); row.append(th, td); container.querySelector("tbody").appendChild(row);
+  };
+  selector.onchange = () => detail(true); detail(); bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom, coordinateHeight: height }, width, detail);
+}
+
 function renderProfitChart() {
+  renderConfirmedProfitChart();
   // Keep the controls below the chart even if older markup is restored.
   const chartShell = els.profitChart.closest(".chart-shell");
   const dateControls = document.querySelector(".profit-date-controls");
@@ -2425,3 +2533,10 @@ els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttr
 });
 
 ["startDate", "termMonths"].forEach(id => document.querySelector("#" + id).addEventListener("change", updateMaturityFromTerm));
+
+["confirmedProfitYear", "confirmedProfitMonth", "confirmedProfitCurrency"].forEach(id => document.querySelector("#" + id).addEventListener("change", event => {
+  if (id === "confirmedProfitYear") confirmedProfitYear = Number(event.target.value);
+  if (id === "confirmedProfitMonth") confirmedProfitMonth = Number(event.target.value);
+  document.querySelector("#confirmedProfitChart").parentElement.scrollLeft = 0;
+  renderConfirmedProfitChart();
+}));
