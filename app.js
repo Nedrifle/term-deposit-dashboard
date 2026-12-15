@@ -1160,8 +1160,20 @@ function dailyTermInterestForecast(today = new Date(), currency = "all", dayCoun
   return { currency, rates, days: Array.from({ length: dayCount }, (_, index) => {
     const date = addDays(start, index);
     const values = rates.map(rate => deposits.filter(d => Number(d.annualRate) === rate && isHeldOn(d, date)).reduce((sum, d) => sum + grossDailyInterest(d) * (currency === "all" ? interestConversionRate(d) : 1), 0));
-    return { date, values, total: values.reduce((sum, value) => sum + value, 0) };
+    const held = deposits.filter(d => isHeldOn(d, date));
+    const principal = held.reduce((sum, d) => sum + Number(d.principal) * (currency === "all" ? interestConversionRate(d) : 1), 0);
+    const weightedAnnual = held.reduce((sum, d) => sum + Number(d.principal) * (currency === "all" ? interestConversionRate(d) : 1) * Number(d.annualRate), 0);
+    return { date, values, total: values.reduce((sum, value) => sum + value, 0), principal, weightedAnnual, yieldRate: principal > 0 ? weightedAnnual / principal : null };
   }) };
+}
+
+function monthlyWeightedYield(days) {
+  const principalDays = days.reduce((sum, day) => sum + day.principal, 0);
+  return principalDays > 0 ? days.reduce((sum, day) => sum + day.weightedAnnual, 0) / principalDays : null;
+}
+
+function formatYieldPercent(value) {
+  return value === null ? "—" : new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value) + "%";
 }
 
 function renderChart() {
@@ -1170,6 +1182,8 @@ function renderChart() {
   const period = depositHistoryPeriod();
   const model = dailyTermInterestForecast(period.start, document.querySelector("#dailyInterestCurrency").value, period.days);
   const monthlyAverage = monthlyDailyAverage(model.days);
+  const averageYield = monthlyWeightedYield(model.days);
+  document.querySelector("#dailyYieldAverage").textContent = "月平均利回り（税前・年率）：" + formatYieldPercent(averageYield);
   const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
   document.querySelector("#dailyInterestAverage").textContent = "月平均日次利息：" + format(monthlyAverage);
   const colors = model.rates.map(depositRateColor);
@@ -1177,15 +1191,17 @@ function renderChart() {
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio; canvas.height = height * ratio;
   canvas.style.width = `${width}px`; canvas.style.height = `${height}px`; ctx.scale(ratio, ratio);
-  const left = 100, top = 20, plotHeight = 210, plotWidth = width - left - 20;
+  const left = 100, top = 20, plotHeight = 210, plotWidth = width - left - 80;
   const max = Math.max(...model.days.map(day => day.total), 0.01) * 1.1;
+  const yieldMax = Math.max(...model.days.map(day => day.yieldRate || 0), 0.1) * 1.1;
+  const yieldY = value => top + plotHeight * (1 - value / yieldMax);
   const step = plotWidth / model.days.length;
   const draw = selectedIndex => {
   ctx.clearRect(0, 0, width, height); ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillStyle = "#667085"; ctx.strokeStyle = "#dfe6f0";
   for (let index = 0; index <= 4; index++) {
     const y = top + plotHeight * (1 - index / 4);
-    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(width - 20, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + plotWidth, y); ctx.stroke();
     ctx.fillText(format(max * index / 4), 2, y + 4);
   }
   model.days.forEach((day, index) => {
@@ -1210,17 +1226,48 @@ function renderChart() {
   ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(labelX - 3, labelY - 12, ctx.measureText(averageLabel).width + 6, 16);
   ctx.fillStyle = "#344054"; ctx.fillText(averageLabel, labelX, labelY);
   canvas.dataset.monthlyAverage = String(monthlyAverage);
+  ctx.fillStyle = "#6941c6";
+  for (let tick = 0; tick <= 4; tick++) {
+    const rate = yieldMax * tick / 4;
+    ctx.fillText(new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(rate) + "%", left + plotWidth + 8, yieldY(rate) + 4);
+  }
+  ctx.fillText("年率", left + plotWidth + 8, 12);
+  ctx.strokeStyle = "#6941c6"; ctx.lineWidth = 2.5; ctx.beginPath();
+  let connected = false;
+  model.days.forEach((day, index) => {
+    if (day.yieldRate === null) { connected = false; return; }
+    const x = left + (index + 0.5) * step, y = yieldY(day.yieldRate);
+    if (connected) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    connected = true;
+  });
+  ctx.stroke();
+  ctx.fillStyle = "#6941c6";
+  // Dots also make isolated operating days visible.
+  model.days.forEach((day, index) => {
+    if (day.yieldRate === null) return;
+    ctx.beginPath(); ctx.arc(left + (index + 0.5) * step, yieldY(day.yieldRate), 2, 0, Math.PI * 2); ctx.fill();
+  });
+  if (averageYield !== null) {
+    ctx.strokeStyle = "#b54708"; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath();
+    ctx.moveTo(left, yieldY(averageYield)); ctx.lineTo(left + plotWidth, yieldY(averageYield)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  canvas.dataset.monthlyYield = averageYield === null ? "" : String(averageYield);
   ctx.strokeStyle = "#172033"; ctx.lineWidth = 2;
   ctx.strokeRect(left + selectedIndex * step, top, step, plotHeight);
   ctx.lineWidth = 1; ctx.fillStyle = "#172033";
   const selectedDay = model.days[selectedIndex];
-  ctx.fillText("選択 " + (selectedDay.date.getMonth() + 1) + "/" + selectedDay.date.getDate(), Math.min(left + selectedIndex * step, width - 80), 12);
+  ctx.fillText("選択 " + (selectedDay.date.getMonth() + 1) + "/" + selectedDay.date.getDate(), Math.min(left + selectedIndex * step, left + plotWidth - 76), 12);
   canvas.setAttribute("aria-label", "日次定期利息（税前）・選択日 " + profitDateValue(selectedDay.date));
   };
   const legend = document.querySelector("#dailyInterestLegend"); legend.replaceChildren();
   model.rates.forEach((rate, index) => {
     const item = document.createElement("span"), swatch = document.createElement("i");
     swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`年利 ${rate}%`)); legend.appendChild(item);
+  });
+  [["日別平均利回り（右軸）", "#6941c6", "solid"], ["月平均利回り（右軸）", "#b54708", "dashed"], ["月平均日次利息（左軸）", "#344054", "dashed"]].forEach(([label, color, style]) => {
+    const item = document.createElement("span"), line = document.createElement("i");
+    line.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + style + " " + color;
+    item.append(line, document.createTextNode(label)); legend.appendChild(item);
   });
   const selector = document.querySelector("#dailyInterestDate"), previous = selector.value;
   selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date))));
@@ -1231,6 +1278,9 @@ function renderChart() {
     if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
     const container = document.querySelector("#dailyBreakdown");
     renderForecastAmounts(container, day.date, "日次定期利息（税前）", day.total, model.rates, day.values, format);
+    const row = document.createElement("tr"), label = document.createElement("th"), value = document.createElement("td");
+    label.scope = "row"; label.textContent = "平均利回り（税前・年率）"; value.id = "selectedDailyYield"; value.textContent = formatYieldPercent(day.yieldRate);
+    row.append(label, value); container.querySelector("tbody").appendChild(row);
   };
   selector.onchange = () => detail(true); detail();
   bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom: top + plotHeight, coordinateHeight: height }, width, detail);

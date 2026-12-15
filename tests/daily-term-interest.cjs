@@ -14,3 +14,9 @@ near(run('dailyTermInterestForecast(new Date(2026,0,2)).days[2].total'),0);
 assert.equal(run('dailyTermInterestForecast().days.length'),30);
 assert.equal(run("dailyTermInterestForecast(new Date(2026,0,2),'JPY').rates.join()"),'1');
 console.log('PASS daily term interest: gross-only, native currencies, initial FX aggregate, rate grouping, start and maturity boundaries');
+
+run(`state.deposits=[normalizeDeposit({currency:'JPY',principal:100000,annualRate:1,taxRate:99,startDate:'2026-02-01',maturityDate:'2026-03-01'}),normalizeDeposit({currency:'JPY',principal:300000,annualRate:3,taxRate:99,startDate:'2026-02-01',maturityDate:'2026-02-15'})]`);
+near(run("dailyTermInterestForecast(new Date(2026,1,1),'all',28).days[0].yieldRate"),2.5);
+near(run("dailyTermInterestForecast(new Date(2026,1,1),'all',28).days[14].yieldRate"),1);
+near(run("monthlyWeightedYield(dailyTermInterestForecast(new Date(2026,1,1),'all',28).days)"),2.2);
+assert.equal(run("monthlyWeightedYield(dailyTermInterestForecast(new Date(2026,1,1),'USD',28).days)"),null);
