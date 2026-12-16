@@ -170,3 +170,5 @@ Node.jsで `node tests/interest-boundaries.cjs`、`node tests/fx-breakdown.cjs`�
 - 概要に「日別確定損益の推移」を追加。税後定期利息・普通預金利息・預金確定為替損益・FX確定損益を日別に積み上げ、普通預金利息とFXは月末、預金為替損益は満期日に計上します。年度・月・通貨、タッチ明細、月初からの累計利益（右側金額軸）と月平均損益線に対応します。普通利息はJPY・合計に含め、累計利益にも含めます。評価損益・未実現損益・年月未分類の損益は除外します。
 
 - Daily Realized Profit & Lossの日別明細の下に、選択月の全期間の損益項目別合計（Monthly Realized Profit & Loss）を表示します。保有者・年月・通貨に連動し、日付をタッチして変更しても月全体の内訳を維持します。
+
+- Deposit Balance Trend / Daily Term Interest (Pre-Tax) / Daily Realized Profit & Lossは「Monthly Trends」に集約しています。共通の年度・月選択と、任意のグラフで選んだ日付が3グラフで連動します。通貨は各グラフで個別に切り替えられ、選択日を保持します。

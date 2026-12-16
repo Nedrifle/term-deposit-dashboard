@@ -26,10 +26,10 @@ const PROFIT_SERIES = [
 let profitYear = Number(localStorage.getItem("term-deposit-profit-year-v1")) || new Date().getFullYear();
 if (!Number.isInteger(profitYear) || profitYear < 1000 || profitYear > 9999) profitYear = new Date().getFullYear();
 let profitMonth = 0;
-let confirmedProfitYear = new Date().getFullYear();
-let confirmedProfitMonth = new Date().getMonth() + 1;
 let depositHistoryYear = new Date().getFullYear();
 let depositHistoryMonth = new Date().getMonth() + 1;
+let historySelectedDate = "";
+const historySelectionBindings = new Map();
 let profitChartModel = null;
 let profitDetailDate = null;
 const YIELD_CURRENCY_STORAGE_KEY = "term-deposit-yield-currency-v1";
@@ -1035,11 +1035,21 @@ function depositBalanceForecast(today = new Date(), dayCount = 30) {
   return { rates, days };
 }
 
+function selectHistoryDate(sourceId, value, reveal = false) {
+  historySelectedDate = value;
+  historySelectionBindings.forEach((binding, id) => {
+    if (![...binding.selector.options].some(option => option.value === value)) return;
+    binding.selector.value = value;
+    binding.update(reveal || id !== sourceId);
+  });
+}
+
 function bindForecastDateSelection(chart, selector, bounds, coordinateWidth, update) {
+  historySelectionBindings.set(selector.id, { chart, selector, update });
   let origin = null, moved = false;
   const choose = (index, reveal = false) => {
     selector.selectedIndex = Math.max(0, Math.min(selector.options.length - 1, index));
-    update(reveal);
+    selectHistoryDate(selector.id, selector.value, reveal);
   };
   chart.onpointerdown = event => { origin = { x: event.clientX, y: event.clientY }; moved = false; };
   chart.onpointermove = event => {
@@ -1079,15 +1089,11 @@ function depositHistoryPeriod() {
 }
 
 function renderDepositHistoryControls() {
-  const years = availableProfitYears();
-  if (!years.includes(depositHistoryYear)) years.push(depositHistoryYear);
-  years.sort((a, b) => a - b);
-  ["balance", "interest"].forEach(prefix => {
-    const year = document.querySelector("#" + prefix + "HistoryYear");
-    year.replaceChildren(...years.map(value => new Option(value + "年", String(value)))); year.value = String(depositHistoryYear);
-    const month = document.querySelector("#" + prefix + "HistoryMonth");
-    month.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); month.value = String(depositHistoryMonth);
-  });
+  const years = [...new Set([...availableProfitYears(), depositHistoryYear])].sort((a, b) => a - b);
+  const year = document.querySelector("#historyYear");
+  year.replaceChildren(...years.map(value => new Option(value + "年", String(value)))); year.value = String(depositHistoryYear);
+  const month = document.querySelector("#historyMonth");
+  month.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); month.value = String(depositHistoryMonth);
 }
 
 function renderDepositBalanceForecast() {
@@ -1097,7 +1103,7 @@ function renderDepositBalanceForecast() {
   const svg = document.querySelector("#depositBalanceChart");
   const legend = document.querySelector("#depositBalanceLegend");
   const selector = document.querySelector("#depositBalanceDate");
-  const previous = selector.value;
+  const previous = historySelectedDate || selector.value;
   svg.replaceChildren(); legend.replaceChildren();
   const colors = model.rates.map(depositRateColor);
   const add = (tag, attributes, text, parent = svg) => {
@@ -1149,7 +1155,7 @@ function renderDepositBalanceForecast() {
     const detail = document.querySelector("#depositBalanceDetail");
     renderForecastAmounts(detail, day.date, "Deposit Balance", day.total, model.rates, day.balances, formatYen);
   };
-  selector.onchange = () => showDetail(true); showDetail();
+  selector.onchange = () => selectHistoryDate(selector.id, selector.value, true); showDetail();
   bindForecastDateSelection(svg, selector, { left, width, top, bottom: top + height, coordinateHeight: 300 }, 1000, showDetail);
   document.querySelector("#depositBalanceSummary").textContent = `${formatDate(model.days[0].date)} ${formatYen(model.days[0].total)} → ${formatDate(model.days.at(-1).date)} ${formatYen(model.days.at(-1).total)}`;
 }
@@ -1277,7 +1283,7 @@ function renderChart() {
     line.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + style + " " + color;
     item.append(line, document.createTextNode(label)); legend.appendChild(item);
   });
-  const selector = document.querySelector("#dailyInterestDate"), previous = selector.value;
+  const selector = document.querySelector("#dailyInterestDate"), previous = historySelectedDate || selector.value;
   selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date))));
   if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
   const detail = (reveal = false) => {
@@ -1290,7 +1296,7 @@ function renderChart() {
     label.scope = "row"; label.textContent = "平均利回り（税前・年率）"; value.id = "selectedDailyYield"; value.textContent = formatYieldPercent(day.yieldRate);
     row.append(label, value); container.querySelector("tbody").appendChild(row);
   };
-  selector.onchange = () => detail(true); detail();
+  selector.onchange = () => selectHistoryDate(selector.id, selector.value, true); detail();
   bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom: top + plotHeight, coordinateHeight: height }, width, detail);
 }
 
@@ -1755,13 +1761,9 @@ function dailyConfirmedProfit(year, month, currency = "all") {
 }
 
 function renderConfirmedProfitChart() {
-  const yearSelect = document.querySelector("#confirmedProfitYear"), monthSelect = document.querySelector("#confirmedProfitMonth");
-  const years = [...new Set([...availableProfitYears(), confirmedProfitYear])].sort((a, b) => a - b);
-  yearSelect.replaceChildren(...years.map(year => new Option(year + "年", String(year)))); yearSelect.value = String(confirmedProfitYear);
-  monthSelect.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); monthSelect.value = String(confirmedProfitMonth);
-  const model = dailyConfirmedProfit(confirmedProfitYear, confirmedProfitMonth, document.querySelector("#confirmedProfitCurrency").value);
+  const model = dailyConfirmedProfit(depositHistoryYear, depositHistoryMonth, document.querySelector("#confirmedProfitCurrency").value);
   const monthlyDetail = document.querySelector("#confirmedProfitMonthlyDetail");
-  const monthStart = new Date(confirmedProfitYear, confirmedProfitMonth - 1, 1);
+  const monthStart = new Date(depositHistoryYear, depositHistoryMonth - 1, 1);
   renderForecastAmounts(monthlyDetail, monthStart, "Monthly Realized Profit & Loss", model.totalProfit,
     CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => model.totals[series.key]), formatWholeAmount, name => name);
   monthlyDetail.querySelector("caption").textContent = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short" }).format(monthStart) + " — Monthly Realized Profit & Loss";
@@ -1820,7 +1822,7 @@ function renderConfirmedProfitChart() {
   const legend = document.querySelector("#confirmedProfitLegend"); legend.replaceChildren();
   [...CONFIRMED_PROFIT_SERIES, { name: "累計利益（月初から・右軸）", color: "#6941c6", line: true }, { name: "月平均損益（左軸）", color: "#344054", dashed: true }].forEach(series => { const item = document.createElement("span"), swatch = document.createElement("i"); if (series.line || series.dashed) swatch.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + (series.dashed ? "dashed " : "solid ") + series.color; else swatch.style.backgroundColor = series.color; item.append(swatch, document.createTextNode(series.name)); legend.appendChild(item); });
   document.querySelector("#confirmedProfitAverage").textContent = "月平均損益：" + formatWholeAmount(model.averageProfit) + "｜月合計利益：" + formatWholeAmount(model.totalProfit);
-  const selector = document.querySelector("#confirmedProfitDate"), previous = selector.value;
+  const selector = document.querySelector("#confirmedProfitDate"), previous = historySelectedDate || selector.value;
   selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date)))); if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
   const detail = (reveal = false) => {
     const index = selector.selectedIndex, day = model.days[index]; draw(index); if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
@@ -1829,7 +1831,7 @@ function renderConfirmedProfitChart() {
     container.querySelectorAll("tbody tr").forEach((row, index) => { if (index) row.querySelector("th").textContent = CONFIRMED_PROFIT_SERIES[index - 1].name; if ((index ? day.values[CONFIRMED_PROFIT_SERIES[index - 1].key] : day.total) < 0) row.querySelector("td").style.color = "#b42318"; });
     const row = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td"); th.scope = "row"; th.textContent = "累計利益（月初から）"; td.id = "confirmedCumulativeProfit"; td.textContent = formatWholeAmount(day.cumulativeProfit); if (day.cumulativeProfit < 0) td.style.color = "#b42318"; row.append(th, td); container.querySelector("tbody").appendChild(row);
   };
-  selector.onchange = () => detail(true); detail(); bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom, coordinateHeight: height }, width, detail);
+  selector.onchange = () => selectHistoryDate(selector.id, selector.value, true); detail(); bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom, coordinateHeight: height }, width, detail);
 }
 
 function renderProfitChart() {
@@ -2533,16 +2535,16 @@ document.querySelector("#profitMonth").addEventListener("change", event => {
 
 els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttribute("aria-invalid") !== "true") formatSurplusAmount(); });
 
-["balance", "interest"].forEach(prefix => {
-  document.querySelector("#" + prefix + "HistoryYear").addEventListener("change", event => { depositHistoryYear = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
-  document.querySelector("#" + prefix + "HistoryMonth").addEventListener("change", event => { depositHistoryMonth = Number(event.target.value); document.querySelector("#depositBalanceChart").parentElement.scrollLeft = 0; els.chart.parentElement.scrollLeft = 0; renderChart(); });
-});
+["historyYear", "historyMonth"].forEach(id => document.querySelector("#" + id).addEventListener("change", event => {
+  if (id === "historyYear") depositHistoryYear = Number(event.target.value);
+  else depositHistoryMonth = Number(event.target.value);
+  historySelectedDate = "";
+  historySelectionBindings.clear();
+  ["depositBalanceDate", "dailyInterestDate", "confirmedProfitDate"].forEach(key => document.querySelector("#" + key).value = "");
+  ["depositBalanceChart", "interestChart", "confirmedProfitChart"].forEach(key => document.querySelector("#" + key).parentElement.scrollLeft = 0);
+  renderChart(); renderConfirmedProfitChart();
+}));
 
 ["startDate", "termMonths"].forEach(id => document.querySelector("#" + id).addEventListener("change", updateMaturityFromTerm));
 
-["confirmedProfitYear", "confirmedProfitMonth", "confirmedProfitCurrency"].forEach(id => document.querySelector("#" + id).addEventListener("change", event => {
-  if (id === "confirmedProfitYear") confirmedProfitYear = Number(event.target.value);
-  if (id === "confirmedProfitMonth") confirmedProfitMonth = Number(event.target.value);
-  document.querySelector("#confirmedProfitChart").parentElement.scrollLeft = 0;
-  renderConfirmedProfitChart();
-}));
+document.querySelector("#confirmedProfitCurrency").addEventListener("change", () => renderConfirmedProfitChart());
