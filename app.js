@@ -17,11 +17,11 @@ let savingsYear = Math.max(2026, new Date().getFullYear());
 const SURPLUS_TAX_RATE = 20.315;
 const SUPPORTED_FOREIGN_CURRENCY = "USD";
 const PROFIT_SERIES = [
-  { key: "interest", label: "税引後利息", color: "#2f6fed" },
-  { key: "depositRealized", label: "預金・確定為替損益", color: "#079455" },
-  { key: "depositUnrealized", label: "預金・評価損益", color: "#8750c7" },
-  { key: "fxRealized", label: "FX・実現損益", color: "#d97706" },
-  { key: "fxUnrealized", label: "FX・未実現損益", color: "#d34272" },
+  { key: "interest", label: "After-Tax Interest", color: "#2f6fed" },
+  { key: "depositRealized", label: "Realized Deposit FX P&L", color: "#079455" },
+  { key: "depositUnrealized", label: "Unrealized Deposit FX P&L", color: "#8750c7" },
+  { key: "fxRealized", label: "Realized FX P&L", color: "#d97706" },
+  { key: "fxUnrealized", label: "Unrealized FX P&L", color: "#d34272" },
 ];
 let profitYear = Number(localStorage.getItem("term-deposit-profit-year-v1")) || new Date().getFullYear();
 if (!Number.isInteger(profitYear) || profitYear < 1000 || profitYear > 9999) profitYear = new Date().getFullYear();
@@ -112,8 +112,8 @@ function fxHedgeRatio(date = new Date()) {
 
 function renderFxHedgeRatio() {
   const result = fxHedgeRatio();
-  document.querySelector("#fxHedgeRatio").textContent = result.ratio === null ? "—" : `${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(result.ratio)}%`;
-  document.querySelector("#hedgeDepositPrincipal").textContent = `${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(result.depositPrincipal)} USD`;
+  document.querySelector("#fxHedgeRatio").textContent = result.ratio === null ? "—" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(result.ratio)}%`;
+  document.querySelector("#hedgeDepositPrincipal").textContent = `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(result.depositPrincipal)} USD`;
 }
 
 function fxScopeOwners() {
@@ -200,12 +200,12 @@ function handleFxAmountInput(input, saveValue) {
   const amount = parseFxAmount(input.value);
   input.setAttribute("aria-invalid", amount === null ? "true" : "false");
   if (amount === null) {
-    setFxSaveStatus("数値を入力してください。入力途中・不正な値は保存されません。", true, statusId);
+    setFxSaveStatus("Enter a valid number. Incomplete or invalid values are not saved.", true, statusId);
     return;
   }
   saveValue(amount);
   updateFxOverview();
-  setFxSaveStatus("保存しました（この端末内に自動保存）", false, statusId);
+  setFxSaveStatus("Saved on this device.", false, statusId);
 }
 
 function renderFxLedger() {
@@ -214,9 +214,9 @@ function renderFxLedger() {
   const yearSelect = document.querySelector("#fxYear");
   const storedYears = Object.values(fxLedger.byOwner).flatMap(data => Object.keys(data.realized).map(key => Number(key.slice(0, 4)))).filter(year => Number.isInteger(year) && year >= 2026 && year <= 9999);
   const maxYear = Math.max(2026, new Date().getFullYear(), fxYear, ...storedYears);
-  yearSelect.replaceChildren(...Array.from({ length: maxYear - 2026 + 2 }, (_, index) => new Option(`${2026 + index}年`, String(2026 + index))));
+  yearSelect.replaceChildren(...Array.from({ length: maxYear - 2026 + 2 }, (_, index) => new Option(`${2026 + index}`, String(2026 + index))));
   yearSelect.value = String(fxYear);
-  document.querySelector("#fxEditingScope").textContent = aggregate ? "全員合算（閲覧のみ）" : `${ownerName(selectedOwnerId)}さんの損益を入力できます。入力内容は自動保存されます。`;
+  document.querySelector("#fxEditingScope").textContent = aggregate ? "All Owners (Read-Only)" : `Enter P&L for ${ownerName(selectedOwnerId)}. Changes are saved automatically.`;
   document.querySelector("#addFxCompanyButton").disabled = aggregate;
   document.querySelector("#fxCompanyEmpty").hidden = fxLedger.companies.length > 0;
   const head = document.querySelector("#fxLedgerHead");
@@ -230,11 +230,11 @@ function renderFxLedger() {
     const name = document.createElement("span"); name.textContent = company.name; th.appendChild(name);
     if (!aggregate) {
       const actions = document.createElement("div"); actions.className = "fx-company-actions";
-      const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "名前変更"; rename.className = "secondary-button";
-      rename.setAttribute("aria-label", `${company.name}の名前を変更`);
+      const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "Rename"; rename.className = "secondary-button";
+      rename.setAttribute("aria-label", `Rename ${company.name}`);
       rename.addEventListener("click", () => renameFxCompany(company));
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "削除"; remove.className = "danger-button";
-      remove.setAttribute("aria-label", `${company.name}を削除`);
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete"; remove.className = "danger-button";
+      remove.setAttribute("aria-label", `Delete ${company.name}`);
       remove.addEventListener("click", () => removeFxCompany(company));
       actions.append(rename, remove); th.appendChild(actions);
     }
@@ -244,7 +244,7 @@ function renderFxLedger() {
   for (let month = 1; month <= 12; month++) {
     const key = `${fxYear}-${String(month).padStart(2, "0")}`;
     const row = document.createElement("tr");
-    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${fxYear}年${month}月`; row.appendChild(label);
+    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${fxYear}-${String(month).padStart(2, "0")}`; row.appendChild(label);
     fxLedger.companies.forEach(company => {
       const td = document.createElement("td");
       if (aggregate) {
@@ -253,7 +253,7 @@ function renderFxLedger() {
         const input = document.createElement("input"); input.type = "text"; input.inputMode = "text"; input.spellcheck = false; input.autocapitalize = "off";
         input.value = fxOwnerData(selectedOwnerId).realized[key]?.[company.id] ?? "";
         input.placeholder = "0";
-        input.setAttribute("aria-label", `${fxYear}年${month}月 ${company.name}の実現損益（円）`);
+        input.setAttribute("aria-label", `${fxYear}-${String(month).padStart(2, "0")} ${company.name}: realized P&L (JPY)`);
         input.addEventListener("input", () => handleFxAmountInput(input, value => storeFxCell(key, company.id, value)));
         td.appendChild(input);
       }
@@ -271,37 +271,37 @@ function renderFxLedger() {
   principalInput.value = fxHedgeRatio().fxPrincipal || "";
   principalInput.disabled = aggregate;
   principalInput.removeAttribute("aria-invalid");
-  document.querySelector("#fxPrincipalSaveStatus").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : "";
+  document.querySelector("#fxPrincipalSaveStatus").textContent = aggregate ? "All Owners is read-only. Select an owner to edit." : "";
   document.querySelector("#fxLegacyPanel").hidden = fxLegacyTotal() === 0;
   const updates = fxScopeOwners().map(owner => fxOwnerData(owner.id).updatedAt).filter(Boolean).sort();
-  document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `最終更新：${new Date(updates[updates.length - 1]).toLocaleString("ja-JP")}` : "";
-  setFxSaveStatus(aggregate ? "全員合算を表示中" : "自動保存");
-  setFxSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。", false, "fxUnrealizedSaveStatus");
+  document.querySelector("#fxUnrealizedUpdatedAt").textContent = updates.length ? `Last updated: ${new Date(updates[updates.length - 1]).toLocaleString("en-US")}` : "";
+  setFxSaveStatus(aggregate ? "Showing All Owners" : "Auto-saved");
+  setFxSaveStatus(aggregate ? "Showing All Owners" : "Entries are saved automatically on this device.", false, "fxUnrealizedSaveStatus");
   refreshFxTotals();
 }
 
 function addFxCompany() {
   if (selectedOwnerId === "all") return;
-  const name = prompt("FX会社名を入力してください（会社一覧は全保有者で共通です）。")?.trim();
+  const name = prompt("Enter an FX broker name. The broker list is shared across owners.")?.trim();
   if (!name) return;
-  if (fxLedger.companies.some(company => company.name === name)) return alert("同じFX会社名が登録されています。");
+  if (fxLedger.companies.some(company => company.name === name)) return alert("An FX broker with that name already exists.");
   fxLedger.companies.push({ id: crypto.randomUUID(), name });
   saveFxLedger(); renderFxLedger();
 }
 
 function renameFxCompany(company) {
   if (selectedOwnerId === "all") return;
-  const name = prompt("FX会社名を変更します（全保有者に反映されます）。", company.name)?.trim();
+  const name = prompt("Rename this FX broker for all owners.", company.name)?.trim();
   if (!name) return;
-  if (fxLedger.companies.some(other => other.id !== company.id && other.name === name)) return alert("同じFX会社名が登録されています。");
+  if (fxLedger.companies.some(other => other.id !== company.id && other.name === name)) return alert("An FX broker with that name already exists.");
   company.name = name; saveFxLedger(); renderFxLedger();
 }
 
 function removeFxCompany(company) {
   if (selectedOwnerId === "all") return;
   const hasValues = Object.values(fxLedger.byOwner).some(data => Object.values(data.realized).some(values => Number(values[company.id]) !== 0 && values[company.id] != null));
-  if (hasValues) return alert("損益が登録されている会社は削除できません。全保有者・全登録年の該当金額を消去してから削除してください。");
-  if (!confirm(`${company.name}を会社一覧から削除しますか？`)) return;
+  if (hasValues) return alert("A broker with recorded P&L cannot be deleted. Clear its amounts for all owners and years first.");
+  if (!confirm(`Remove ${company.name} from the broker list?`)) return;
   Object.values(fxLedger.byOwner).forEach(data => Object.values(data.realized).forEach(values => delete values[company.id]));
   fxLedger.companies = fxLedger.companies.filter(other => other.id !== company.id);
   saveFxLedger(); renderFxLedger();
@@ -339,12 +339,12 @@ function renderMarginSimulatorResults() {
     const el = document.querySelector("#" + id); el.textContent = value === null || value === undefined ? "—" : format(value);
     el.classList.toggle("negative", value !== null && value !== undefined && value < 0);
   };
-  const percent = value => new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value) + "%";
-  const rate = value => new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + "円";
+  const percent = value => new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value) + "%";
+  const rate = value => new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + " JPY";
   put("marginCurrentMaintenance", result?.currentMaintenance, percent); put("marginShockedMaintenance", result?.shockedMaintenance, percent);
   put("marginShockProfit", result?.shockProfit); put("marginShockedEquity", result?.shockedEquity);
   put("marginThresholdRate", result?.thresholdRate, rate); put("marginAdditional", result?.additionalFor200);
-  document.querySelector("#marginThresholdLabel").textContent = `証拠金維持率 ${values.closeoutPercent || 100}% に達するレート`;
+  document.querySelector("#marginThresholdLabel").textContent = `Rate at ${values.closeoutPercent || 100}% Margin Maintenance`;
   const maintenance = document.querySelector("#marginShockedMaintenance");
   maintenance.classList.toggle("margin-caution", !!result && result.shockedMaintenance >= 0 && result.shockedMaintenance < values.closeoutPercent);
   maintenance.classList.toggle("margin-positive", !!result && result.shockedMaintenance >= 200);
@@ -354,10 +354,10 @@ function renderMarginSimulatorResults() {
   slider.min = String(validRate ? Math.max(0.01, Math.floor(Math.min(values.currentRate - 25, values.shockRate || values.currentRate))) : 100);
   slider.max = String(validRate ? Math.ceil(Math.max(values.currentRate + 35, values.shockRate || values.currentRate)) : 200);
   slider.value = String(values.shockRate || values.currentRate || 150);
-  document.querySelector("#marginSliderMin").textContent = slider.min + "円";
-  document.querySelector("#marginSliderMax").textContent = slider.max + "円";
+  document.querySelector("#marginSliderMin").textContent = slider.min + " JPY";
+  document.querySelector("#marginSliderMax").textContent = slider.max + " JPY";
   const status = document.querySelector("#marginSimulationStatus");
-  status.textContent = selectedOwnerId === "all" ? "保有者を選択して口座ごとに試算してください。" : !result ? "数量・純資産・現在レート・想定レートを入力してください。数量は0より大きい値が必要です。" : result.currentMaintenance <= values.closeoutPercent ? "現在の維持率が設定した判定基準以下です。" : "試算入力はこの端末内に自動保存されます。";
+  status.textContent = selectedOwnerId === "all" ? "Select an owner to simulate each account separately." : !result ? "Enter quantity, equity, current rate and scenario rate. Quantity must be greater than zero." : result.currentMaintenance <= values.closeoutPercent ? "Current margin maintenance is at or below the selected threshold." : "Scenario inputs are saved automatically on this device.";
   status.classList.toggle("negative", !!result && result.currentMaintenance <= values.closeoutPercent);
 }
 
@@ -459,13 +459,13 @@ function handleSavingsInput(input, month, bankId) {
   const value = parseFxAmount(input.value);
   input.setAttribute("aria-invalid", value === null ? "true" : "false");
   if (value === null) {
-    setSavingsSaveStatus("数値を入力してください。入力途中・不正な値は保存されません。", true);
+    setSavingsSaveStatus("Enter a valid number. Incomplete or invalid values are not saved.", true);
     return;
   }
   if (!storeSavingsCell(month, bankId, value)) return;
   refreshSavingsTotals();
   renderSummary(); renderProfitChart(); renderChart();
-  setSavingsSaveStatus("保存しました（この端末内に自動保存）");
+  setSavingsSaveStatus("Saved on this device.");
 }
 
 function renderSavingsLedger() {
@@ -473,9 +473,9 @@ function renderSavingsLedger() {
   const storedYears = Object.values(savingsLedger.byOwner).flatMap(data => Object.keys(data.interest).map(month => Number(month.slice(0, 4)))).filter(year => Number.isInteger(year) && year >= 2026 && year <= 9999);
   const maxYear = Math.max(2026, new Date().getFullYear(), savingsYear, ...storedYears);
   const selector = document.querySelector("#savingsYear");
-  selector.replaceChildren(...Array.from({ length: Math.min(9999, maxYear + 1) - 2026 + 1 }, (_, index) => new Option(`${2026 + index}年`, String(2026 + index))));
+  selector.replaceChildren(...Array.from({ length: Math.min(9999, maxYear + 1) - 2026 + 1 }, (_, index) => new Option(`${2026 + index}`, String(2026 + index))));
   selector.value = String(savingsYear);
-  document.querySelector("#savingsEditingScope").textContent = aggregate ? "全員合算は閲覧用です。保有者を選択すると入力できます。" : `${ownerName(selectedOwnerId)}さんの普通預金利息を入力できます。入力内容は自動保存されます。`;
+  document.querySelector("#savingsEditingScope").textContent = aggregate ? "All Owners is read-only. Select an owner to edit." : `Enter savings interest for ${ownerName(selectedOwnerId)}. Changes are saved automatically.`;
   document.querySelector("#addSavingsBankButton").disabled = aggregate;
   document.querySelector("#savingsBankEmpty").hidden = savingsLedger.banks.length > 0;
   const head = document.querySelector("#savingsLedgerHead"), body = document.querySelector("#savingsLedgerBody"), foot = document.querySelector("#savingsLedgerFoot");
@@ -487,9 +487,9 @@ function renderSavingsLedger() {
     const name = document.createElement("span"); name.textContent = bank.name; th.appendChild(name);
     if (!aggregate) {
       const actions = document.createElement("div"); actions.className = "fx-company-actions";
-      const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "名前変更"; rename.className = "secondary-button"; rename.setAttribute("aria-label", `${bank.name}の名前を変更`);
+      const rename = document.createElement("button"); rename.type = "button"; rename.textContent = "Rename"; rename.className = "secondary-button"; rename.setAttribute("aria-label", `Rename ${bank.name}`);
       rename.addEventListener("click", () => renameSavingsBank(bank));
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "削除"; remove.className = "danger-button"; remove.setAttribute("aria-label", `${bank.name}を削除`);
+      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "Delete"; remove.className = "danger-button"; remove.setAttribute("aria-label", `Delete ${bank.name}`);
       remove.addEventListener("click", () => removeSavingsBank(bank));
       actions.append(rename, remove); th.appendChild(actions);
     }
@@ -499,14 +499,14 @@ function renderSavingsLedger() {
   for (let month = 1; month <= 12; month++) {
     const key = `${savingsYear}-${String(month).padStart(2, "0")}`;
     const row = document.createElement("tr");
-    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${savingsYear}年${month}月`; row.appendChild(label);
+    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${savingsYear}-${String(month).padStart(2, "0")}`; row.appendChild(label);
     savingsLedger.banks.forEach(bank => {
       const td = document.createElement("td");
       if (aggregate) td.textContent = formatYen(savingsCellValue(key, bank.id));
       else {
         const input = document.createElement("input"); input.type = "text"; input.inputMode = "text"; input.spellcheck = false; input.autocapitalize = "off";
         input.value = savingsOwnerData(selectedOwnerId).interest[key]?.[bank.id] ?? ""; input.placeholder = "0";
-        input.setAttribute("aria-label", `${savingsYear}年${month}月 ${bank.name}の普通預金利息（税引後・円）`);
+        input.setAttribute("aria-label", `${savingsYear}-${String(month).padStart(2, "0")} ${bank.name}: savings interest (after tax, JPY)`);
         input.addEventListener("input", () => handleSavingsInput(input, key, bank.id)); td.appendChild(input);
       }
       row.appendChild(td);
@@ -517,31 +517,31 @@ function renderSavingsLedger() {
   const label = document.createElement("th"); label.scope = "row"; label.textContent = "Annual Total"; footer.appendChild(label);
   savingsLedger.banks.forEach((bank, index) => { const td = document.createElement("td"); td.id = `savingsBankTotal-${index}`; footer.appendChild(td); });
   const total = document.createElement("td"); total.id = "savingsYearTotal"; footer.appendChild(total); foot.appendChild(footer);
-  setSavingsSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。");
+  setSavingsSaveStatus(aggregate ? "Showing All Owners" : "Entries are saved automatically on this device.");
   refreshSavingsTotals();
 }
 
 function addSavingsBank() {
   if (selectedOwnerId === "all") return;
-  const name = prompt("金融機関名を入力してください。口座を分けたい場合は口座名も含めてください（一覧は全保有者で共通です）。")?.trim();
+  const name = prompt("Enter a bank name. Include an account name to keep accounts separate. The list is shared across owners.")?.trim();
   if (!name) return;
-  if (savingsLedger.banks.some(bank => bank.name === name)) return alert("同じ金融機関名が登録されています。");
+  if (savingsLedger.banks.some(bank => bank.name === name)) return alert("A bank with that name already exists.");
   savingsLedger.banks.push({ id: crypto.randomUUID(), name }); saveSavingsLedger(); renderSavingsLedger();
 }
 
 function renameSavingsBank(bank) {
   if (selectedOwnerId === "all") return;
-  const name = prompt("金融機関名を変更します（全保有者に反映されます）。", bank.name)?.trim();
+  const name = prompt("Rename this bank for all owners.", bank.name)?.trim();
   if (!name) return;
-  if (savingsLedger.banks.some(other => other.id !== bank.id && other.name === name)) return alert("同じ金融機関名が登録されています。");
+  if (savingsLedger.banks.some(other => other.id !== bank.id && other.name === name)) return alert("A bank with that name already exists.");
   bank.name = name; saveSavingsLedger(); renderSavingsLedger();
 }
 
 function removeSavingsBank(bank) {
   if (selectedOwnerId === "all") return;
   const hasValues = Object.values(savingsLedger.byOwner).some(data => Object.values(data.interest).some(values => values[bank.id] != null && Number(values[bank.id]) !== 0));
-  if (hasValues) return alert("利息が登録されている金融機関は削除できません。全保有者・全登録年の該当金額を消去してから削除してください。");
-  if (!confirm(`${bank.name}を一覧から削除しますか？`)) return;
+  if (hasValues) return alert("A bank with recorded interest cannot be deleted. Clear its amounts for all owners and years first.");
+  if (!confirm(`Remove ${bank.name} from the bank list?`)) return;
   Object.values(savingsLedger.byOwner).forEach(data => Object.values(data.interest).forEach(values => delete values[bank.id]));
   savingsLedger.banks = savingsLedger.banks.filter(other => other.id !== bank.id);
   saveSavingsLedger(); renderSavingsLedger();
@@ -551,11 +551,11 @@ function loadOwners() {
   try {
     const saved = JSON.parse(localStorage.getItem(OWNERS_STORAGE_KEY));
     if (Array.isArray(saved) && saved.length && saved.every(o => o.id && typeof o.name === "string") && new Set(saved.map(o => o.id)).size === saved.length) {
-      if (!saved.some(o => o.id === DEFAULT_OWNER_ID)) saved.unshift({ id: DEFAULT_OWNER_ID, name: "本人" });
+      if (!saved.some(o => o.id === DEFAULT_OWNER_ID)) saved.unshift({ id: DEFAULT_OWNER_ID, name: "Self" });
       return saved;
     }
   } catch (e) {}
-  return [{ id: DEFAULT_OWNER_ID, name: "本人" }];
+  return [{ id: DEFAULT_OWNER_ID, name: "Self" }];
 }
 
 function loadOwnerSettings() {
@@ -579,7 +579,7 @@ function visibleDeposits() {
   return state.deposits.filter(d => selectedOwnerId === "all" || d.ownerId === selectedOwnerId);
 }
 
-function ownerName(id) { return owners.find(o => o.id === id)?.name || "本人"; }
+function ownerName(id) { return owners.find(o => o.id === id)?.name || "Self"; }
 
 function saveScopedSettings(key, value) {
   if (selectedOwnerId === "all") return;
@@ -591,11 +591,11 @@ function renderOwnerControls() {
   const selector = document.querySelector("#ownerSelector");
   const formSelector = document.querySelector("#ownerId");
   const previous = formSelector.value;
-  selector.replaceChildren(new Option("全員合算", "all"), ...owners.map(o => new Option(o.name, o.id)));
+  selector.replaceChildren(new Option("All Owners", "all"), ...owners.map(o => new Option(o.name, o.id)));
   selector.value = selectedOwnerId;
   formSelector.replaceChildren(...owners.map(o => new Option(o.name, o.id)));
   formSelector.value = owners.some(o => o.id === previous) ? previous : DEFAULT_OWNER_ID;
-  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "全員合算を表示中" : `${ownerName(selectedOwnerId)}さんの預金を表示しています。`;
+  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "Showing All Owners" : `Showing deposits for ${ownerName(selectedOwnerId)}.`;
   document.querySelector("#renameOwnerButton").disabled = selectedOwnerId === "all";
   [els.surplusAmount, els.surplusAnnualRate, els.clearSurplus, els.fxSettledProfit, els.fxUnsettledProfit].forEach(el => el.disabled = selectedOwnerId === "all");
 }
@@ -868,21 +868,21 @@ function foreignDeposits(date = new Date()) {
 }
 
 function formatYen(value) {
-  return new Intl.NumberFormat("ja-JP", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "JPY", maximumFractionDigits: 0
   }).format(value || 0);
 }
 
 function formatWholeAmount(value, currency = "JPY") {
   const amount = Math.trunc(Number(value) || 0);
-  return currency === "USD" ? new Intl.NumberFormat("ja-JP").format(amount) + " USD" : formatYen(amount);
+  return currency === "USD" ? new Intl.NumberFormat("en-US").format(amount) + " USD" : formatYen(amount);
 }
 
 function formatSurplusAmount() {
-  els.surplusAmount.value = state.surplusFunds.amount ? new Intl.NumberFormat("ja-JP").format(Math.trunc(state.surplusFunds.amount)) : "";
+  els.surplusAmount.value = state.surplusFunds.amount ? new Intl.NumberFormat("en-US").format(Math.trunc(state.surplusFunds.amount)) : "";
 }
 
-function renderForecastAmounts(container, date, title, totalValue, rates, values, format, itemLabel = rate => "年利 " + rate + "%") {
+function renderForecastAmounts(container, date, title, totalValue, rates, values, format, itemLabel = rate => "APR " + rate + "%") {
   container.replaceChildren();
   const table = document.createElement("table"); table.className = "forecast-amount-table";
   const caption = document.createElement("caption"); caption.textContent = formatDate(date) + " " + title; table.appendChild(caption);
@@ -892,31 +892,31 @@ function renderForecastAmounts(container, date, title, totalValue, rates, values
     const th = document.createElement("th"); th.scope = "row"; th.textContent = label;
     const td = document.createElement("td"); td.textContent = format(amount); tr.append(th, td); body.appendChild(tr);
   };
-  row("合計", totalValue, true);
+  row("Total", totalValue, true);
   rates.forEach((rate, index) => row(itemLabel(rate), values[index]));
   table.appendChild(body); container.appendChild(table);
 }
 
 function formatYenPrecise(value) {
-  return new Intl.NumberFormat("ja-JP", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "JPY", minimumFractionDigits: 2, maximumFractionDigits: 2
   }).format(value || 0);
 }
 
 function formatCompactYen(value) {
-  return new Intl.NumberFormat("ja-JP", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "JPY", notation: "compact", maximumFractionDigits: 1
   }).format(value || 0);
 }
 
 function formatNative(value, currency) {
-  return new Intl.NumberFormat("ja-JP", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency", currency, maximumFractionDigits: currency === "JPY" ? 0 : 2
   }).format(value || 0);
 }
 
 function formatDate(date) {
-  return new Intl.DateTimeFormat("ja-JP", { month: "numeric", day: "numeric" }).format(dateAtMidnight(date));
+  return new Intl.DateTimeFormat("en-US", { month: "numeric", day: "numeric" }).format(dateAtMidnight(date));
 }
 
 function renderSummary() {
@@ -944,12 +944,12 @@ function renderSummary() {
   const averageInitialFxRate = foreignPrincipal > 0
     ? foreign.reduce((sum, d) => sum + Number(d.principal) * Number(d.initialFxRate), 0) / foreignPrincipal
     : 0;
-  const averageInitialFxRateText = new Intl.NumberFormat("ja-JP", {
+  const averageInitialFxRateText = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(averageInitialFxRate);
   const currentRates = [...new Set(foreign.map(d => Number(d.fxRate)))];
-  const currentRateText = currentRates.length === 1 ? `｜現在 ${currentRates[0]}円` : currentRates.length > 1 ? "｜現在レート複数" : "";
+  const currentRateText = currentRates.length === 1 ? ` | Current: ${currentRates[0]} JPY` : currentRates.length > 1 ? " | Multiple current rates" : "";
   if (currentRates.length === 1 && document.activeElement !== els.manualUsdRate) {
     els.manualUsdRate.value = currentRates[0];
   }
@@ -966,18 +966,18 @@ function renderSummary() {
   setProfitValue(document.querySelector("#unrealizedFxSubtotal"), unrealizedTotal);
   setProfitValue(document.querySelector("#fxGainLoss"), fxTotal);
   const activeStatus = foreign.length
-    ? `運用中 ${foreign.length}件（元本 ${new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(foreignPrincipal)} USD）｜平均預入レート ${averageInitialFxRateText}円${currentRateText}`
-    : "運用中なし";
+    ? `Active: ${foreign.length} (Principal: ${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(foreignPrincipal)} USD) | Avg Initial Rate: ${averageInitialFxRateText} JPY${currentRateText}`
+    : "No active foreign-currency deposits";
   const maturedStatus = maturedForeign.length
-    ? `｜満期済み算定 ${settledForeign.length}件${pendingForeign ? `・要入力 ${pendingForeign}件` : ""}`
+    ? ` | Converted: ${settledForeign.length}${pendingForeign ? ` | Rate Required: ${pendingForeign}` : ""}`
     : "";
   document.querySelector("#fxRateStatus").textContent = `${activeStatus}${maturedStatus}`;
   document.querySelector("#todayInterest").textContent = formatYen(todayNet);
-  document.querySelector("#todayInterestGross").textContent = `税引前（定期のみ）${formatYen(todayGross)}`;
+  document.querySelector("#todayInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(todayGross)}`;
   document.querySelector("#monthInterest").textContent = formatYen(monthNet);
-  document.querySelector("#monthInterestGross").textContent = `税引前（定期のみ）${formatYen(monthGross)}`;
-  document.querySelector("#activeDepositCount").textContent = `${active.length}件`;
-  document.querySelector("#totalPrincipal").textContent = `元本合計 ${formatYen(principalYen)}`;
+  document.querySelector("#monthInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(monthGross)}`;
+  document.querySelector("#activeDepositCount").textContent = `${active.length} deposits`;
+  document.querySelector("#totalPrincipal").textContent = `Total Principal: ${formatYen(principalYen)}`;
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
 }
@@ -987,9 +987,9 @@ function renderSurplusFunds() {
   const dailyInterest = annualInterest / 365;
   const netDailyInterest = dailyInterest * (1 - SURPLUS_TAX_RATE / 100);
   els.surplusDailyInterest.textContent = formatWholeAmount(dailyInterest);
-  els.surplusDailyInterestNet.textContent = `（税引後 ${formatWholeAmount(netDailyInterest)}）`;
+  els.surplusDailyInterestNet.textContent = `(After Tax: ${formatWholeAmount(netDailyInterest)})`;
   document.querySelector("#surplusAnnualInterest").textContent = formatWholeAmount(annualInterest);
-  document.querySelector("#surplusAnnualInterestNet").textContent = `（税引後 ${formatWholeAmount(annualInterest * (1 - SURPLUS_TAX_RATE / 100))}）`;
+  document.querySelector("#surplusAnnualInterestNet").textContent = `(After Tax: ${formatWholeAmount(annualInterest * (1 - SURPLUS_TAX_RATE / 100))})`;
 }
 
 function renderDeposits() {
@@ -1004,8 +1004,8 @@ function renderDeposits() {
     });
   els.depositViewTitle.textContent = showingMatured ? "Matured Term Deposits" : "Active Term Deposits";
   els.empty.textContent = showingMatured
-    ? "満期済みの定期預金はありません。"
-    : "運用中の定期預金はありません。";
+    ? "No matured term deposits."
+    : "No active term deposits.";
   els.empty.hidden = sorted.length > 0;
 
   sorted.forEach(deposit => {
@@ -1023,29 +1023,29 @@ function renderDeposits() {
     const interestRate = interestConversionRate(deposit);
     const principalRate = principalValuationRate(deposit, today);
     const accruedNetYen = accruedNetNative * interestRate;
-    const status = today < start ? "開始前" : matured ? "満期済み" : "運用中";
-    const remaining = matured ? "満期済み" : `${Math.max(0,diffDays(today,maturity))}日`;
+    const status = today < start ? "Not Started" : matured ? "Matured" : "Active";
+    const remaining = matured ? "Matured" : `${Math.max(0,diffDays(today,maturity))} days`;
     const rateText = deposit.currency === "JPY"
       ? ""
       : matured
-        ? `｜預入時 ${deposit.initialFxRate}円｜円転時 ${Number(deposit.conversionFxRate) > 0 ? `${deposit.conversionFxRate}円` : "未入力"}`
-        : `｜預入時 ${deposit.initialFxRate}円｜現在 ${deposit.fxRate}円`;
+        ? ` | Initial: ${deposit.initialFxRate} JPY | Conversion: ${Number(deposit.conversionFxRate) > 0 ? `${deposit.conversionFxRate} JPY` : "Not Set"}`
+        : ` | Initial: ${deposit.initialFxRate} JPY | Current: ${deposit.fxRate} JPY`;
 
-    node.querySelector(".currency-badge").textContent = `${deposit.currency}・${status}`;
+    node.querySelector(".currency-badge").textContent = `${deposit.currency} · ${status}`;
     node.querySelector(".deposit-title").textContent = deposit.productName;
-    node.querySelector(".deposit-subtitle").textContent = `${ownerName(deposit.ownerId)}｜${deposit.bankName}｜${deposit.startDate} → ${deposit.maturityDate}`;
+    node.querySelector(".deposit-subtitle").textContent = `${ownerName(deposit.ownerId)} | ${deposit.bankName} | ${deposit.startDate} → ${deposit.maturityDate}`;
     node.querySelector(".principal-value").textContent = deposit.currency === "JPY"
       ? formatYen(Number(deposit.principal))
-      : `${formatNative(Number(deposit.principal), deposit.currency)}（${formatYen(Number(deposit.principal) * principalRate)}）`;
+      : `${formatNative(Number(deposit.principal), deposit.currency)} (${formatYen(Number(deposit.principal) * principalRate)})`;
     node.querySelector(".daily-value").textContent = deposit.currency === "JPY"
-      ? `${formatYen(todayNetNative)} / 日`
-      : `${formatNative(todayNetNative, deposit.currency)}（${formatYen(todayNetNative * interestRate)}） / 日`;
+      ? `${formatYen(todayNetNative)} / day`
+      : `${formatNative(todayNetNative, deposit.currency)} (${formatYen(todayNetNative * interestRate)}) / day`;
     node.querySelector(".accrued-interest-value").textContent = formatYenPrecise(accruedNetYen);
     const fxMetric = node.querySelector(".principal-fx-metric");
     const individualFxGainLoss = principalFxGainLoss(deposit, today);
     fxMetric.hidden = deposit.currency === "JPY";
     fxMetric.querySelector(".principal-fx-value").textContent = matured && Number(deposit.conversionFxRate) <= 0
-      ? "円転時レート未入力"
+      ? "JPY conversion rate not set"
       : formatYen(individualFxGainLoss);
     fxMetric.classList.toggle("positive", individualFxGainLoss > 0);
     fxMetric.classList.toggle("negative", individualFxGainLoss < 0);
@@ -1053,36 +1053,36 @@ function renderDeposits() {
     const individualInterestFxGainLoss = interestFxGainLoss(deposit, today);
     interestFxMetric.hidden = deposit.currency === "JPY" || !matured;
     interestFxMetric.querySelector(".interest-fx-value").textContent = Number(deposit.conversionFxRate) <= 0
-      ? "円転時レート未入力"
+      ? "JPY conversion rate not set"
       : formatYen(individualInterestFxGainLoss);
     interestFxMetric.classList.toggle("positive", individualInterestFxGainLoss > 0);
     interestFxMetric.classList.toggle("negative", individualInterestFxGainLoss < 0);
     node.querySelector(".maturity-interest-value").textContent = deposit.currency === "JPY"
       ? formatYen(netAtMaturity)
-      : `${formatNative(netAtMaturity, deposit.currency)}（${formatYen(netAtMaturity * interestRate)}）`;
+      : `${formatNative(netAtMaturity, deposit.currency)} (${formatYen(netAtMaturity * interestRate)})`;
     const yieldMetric = node.querySelector(".realized-yield-metric");
     yieldMetric.hidden = deposit.currency === "JPY";
     yieldMetric.querySelector(".deposit-yield-label").textContent = matured
-      ? "円転後利回り（為替込み・年率）" : "暫定利回り（為替込み・年率）";
+      ? "Realized Annualized Return (Including FX)" : "Estimated Annualized Return (Including FX)";
     const annualYield = matured ? realizedDepositAnnualYield(deposit, today) : provisionalDepositAnnualYield(deposit, today);
     if (!matured) {
       const note = yieldMetric.querySelector(".realized-yield-note");
-      note.textContent = "税引後予定利息＋元本の評価損益\n単利年率換算・利息の為替差損益は除外";
-      note.title = "暫定年率＝（税引後満期予定利息×預入時レート＋元本×［現在レート－預入時レート］）÷（元本×預入時レート）×365÷運用日数×100。運用日数は預入日〜満期日です。";
+      note.textContent = "Planned after-tax interest + principal FX P&L\nSimple annualization; interest FX P&L excluded";
+      note.title = "Estimated annualized return = (planned after-tax maturity interest × initial rate + principal × [current rate − initial rate]) / (principal × initial rate) × 365 / term days × 100. The full term runs from deposit date to maturity.";
     }
     yieldMetric.querySelector(".realized-yield-value").textContent = annualYield === null
-      ? !matured && today < start ? "運用開始後に算定" : matured && Number(deposit.conversionFxRate) <= 0 ? "円転後に算定" : "算定不可"
-      : `${new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(annualYield)}%`;
+      ? !matured && today < start ? "Available after the deposit starts" : matured && Number(deposit.conversionFxRate) <= 0 ? "Available after JPY conversion" : "Not Available"
+      : `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(annualYield)}%`;
     yieldMetric.classList.toggle("positive", annualYield !== null && annualYield > 0);
     yieldMetric.classList.toggle("negative", annualYield !== null && annualYield < 0);
     node.querySelector(".remaining-days").textContent = remaining;
     node.querySelector(".progress-bar").style.width = `${progress}%`;
     node.querySelector(".deposit-note").textContent =
-      `年利 ${deposit.annualRate}%｜税率 ${deposit.taxRate}%${rateText}`;
+      `APR: ${deposit.annualRate}% | Tax: ${deposit.taxRate}%${rateText}`;
 
     node.querySelector(".edit-button").addEventListener("click", () => openDialog(deposit));
     node.querySelector(".delete-button").addEventListener("click", () => {
-      if (confirm(`${deposit.productName}を削除しますか？`)) {
+      if (confirm(`Delete ${deposit.productName}?`)) {
         state.deposits = state.deposits.filter(d => d.id !== deposit.id);
         saveDeposits();
         render();
@@ -1150,7 +1150,7 @@ function bindForecastDateSelection(chart, selector, bounds, coordinateWidth, upd
   };
   chart.tabIndex = 0;
   chart.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight Home End");
-  chart.setAttribute("aria-roledescription", "タッチまたは左右キーで日付を選べるグラフ");
+  chart.setAttribute("aria-roledescription", "Interactive chart; tap or use arrow keys to select a date");
   chart.onkeydown = event => {
     const moves = { ArrowLeft: selector.selectedIndex - 1, ArrowRight: selector.selectedIndex + 1, Home: 0, End: selector.options.length - 1 };
     if (!Object.hasOwn(moves, event.key)) return;
@@ -1174,9 +1174,9 @@ function depositHistoryPeriod() {
 function renderDepositHistoryControls() {
   const years = [...new Set([...availableProfitYears(), depositHistoryYear])].sort((a, b) => a - b);
   const year = document.querySelector("#historyYear");
-  year.replaceChildren(...years.map(value => new Option(value + "年", String(value)))); year.value = String(depositHistoryYear);
+  year.replaceChildren(...years.map(value => new Option(String(value), String(value)))); year.value = String(depositHistoryYear);
   const month = document.querySelector("#historyMonth");
-  month.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); month.value = String(depositHistoryMonth);
+  month.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "Month", String(index + 1)))); month.value = String(depositHistoryMonth);
 }
 
 function renderDepositBalanceForecast() {
@@ -1208,19 +1208,19 @@ function renderDepositBalanceForecast() {
     day.balances.forEach((amount, rateIndex) => {
       if (amount <= 0) return;
       const rect = add("rect", { x: left + index * step + 1, y: top + height * (1 - (bottom + amount) / max), width: step - 2, height: height * amount / max, fill: colors[rateIndex], "data-balance-index": index });
-      add("title", {}, `${formatDate(day.date)}｜年利${model.rates[rateIndex]}%：${formatYen(amount)}｜合計：${formatYen(day.total)}`, rect);
+      add("title", {}, `${formatDate(day.date)} | APR ${model.rates[rateIndex]}%: ${formatYen(amount)} | Total: ${formatYen(day.total)}`, rect);
       bottom += amount;
     });
     if ([0, 5, 10, 15, 20, 25, model.days.length - 1].includes(index)) add("text", { x: left + (index + 0.5) * step, y: 281, "text-anchor": "middle", fill: "#667085", "font-size": 13 }, `${day.date.getMonth() + 1}/${day.date.getDate()}`);
   });
   const averageY = top + height * (1 - monthlyAverage / max);
   add("line", { id: "depositBalanceAverageLine", x1: left, x2: left + width, y1: averageY, y2: averageY, stroke: "#344054", "stroke-width": 2, "stroke-dasharray": "7 4", "pointer-events": "none", "data-average": monthlyAverage });
-  add("text", { x: left + width - 6, y: Math.max(top + 14, averageY - 6), "text-anchor": "end", fill: "#344054", "font-size": 13, "font-weight": 700, stroke: "white", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" }, "月平均 " + formatWholeAmount(monthlyAverage));
-  document.querySelector("#depositBalanceAverage").textContent = "月平均残高：" + formatWholeAmount(monthlyAverage);
-  if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "対象期間の定期預金はありません。");
+  add("text", { x: left + width - 6, y: Math.max(top + 14, averageY - 6), "text-anchor": "end", fill: "#344054", "font-size": 13, "font-weight": 700, stroke: "white", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" }, "Monthly Avg " + formatWholeAmount(monthlyAverage));
+  document.querySelector("#depositBalanceAverage").textContent = "Monthly Average Balance: " + formatWholeAmount(monthlyAverage);
+  if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "No term deposits in this period.");
   model.rates.forEach((rate, index) => {
     const item = document.createElement("span"), swatch = document.createElement("i");
-    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`年利 ${rate}%`)); legend.appendChild(item);
+    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`APR ${rate}%`)); legend.appendChild(item);
   });
   const selectionFrame = add("rect", { x: left, y: top, width: step, height, fill: "none", stroke: "#172033", "stroke-width": 2, "pointer-events": "none" });
   const selectionLabel = add("text", { x: left, y: 11, fill: "#172033", "font-size": 12, "font-weight": 700 });
@@ -1232,8 +1232,8 @@ function renderDepositBalanceForecast() {
     svg.querySelectorAll("[data-balance-index]").forEach(rect => rect.setAttribute("opacity", Number(rect.dataset.balanceIndex) === index ? "1" : "0.25"));
     selectionFrame.setAttribute("x", left + index * step);
     selectionLabel.setAttribute("x", Math.min(left + index * step, 900));
-    selectionLabel.textContent = "選択 " + (day.date.getMonth() + 1) + "/" + day.date.getDate();
-    svg.setAttribute("aria-label", "金利別預金残高・選択日 " + profitDateValue(day.date));
+    selectionLabel.textContent = "Selected " + (day.date.getMonth() + 1) + "/" + day.date.getDate();
+    svg.setAttribute("aria-label", "Deposit Balance by Rate — Selected Date: " + profitDateValue(day.date));
     if (reveal) revealForecastDay(svg, left + (index + 0.5) * step, 1000);
     const detail = document.querySelector("#depositBalanceDetail");
     renderForecastAmounts(detail, day.date, "Deposit Balance", day.total, model.rates, day.balances, formatYen);
@@ -1264,7 +1264,7 @@ function monthlyWeightedYield(days) {
 }
 
 function formatYieldPercent(value) {
-  return value === null ? "—" : new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value) + "%";
+  return value === null ? "—" : new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(value) + "%";
 }
 
 function renderChart() {
@@ -1274,9 +1274,9 @@ function renderChart() {
   const model = dailyTermInterestForecast(period.start, document.querySelector("#dailyInterestCurrency").value, period.days);
   const monthlyAverage = monthlyDailyAverage(model.days);
   const averageYield = monthlyWeightedYield(model.days);
-  document.querySelector("#dailyYieldAverage").textContent = "月平均利回り（税前・年率）：" + formatYieldPercent(averageYield);
+  document.querySelector("#dailyYieldAverage").textContent = "Monthly Average Yield (Pre-Tax APR): " + formatYieldPercent(averageYield);
   const format = value => formatWholeAmount(value, model.currency === "USD" ? "USD" : "JPY");
-  document.querySelector("#dailyInterestAverage").textContent = "月平均日次利息：" + format(monthlyAverage);
+  document.querySelector("#dailyInterestAverage").textContent = "Monthly Average Daily Interest: " + format(monthlyAverage);
   const colors = model.rates.map(depositRateColor);
   const canvas = els.chart, ctx = canvas.getContext("2d");
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 280, ratio = window.devicePixelRatio || 1;
@@ -1308,7 +1308,7 @@ function renderChart() {
       ctx.fillStyle = "#667085"; ctx.fillText(`${day.date.getMonth() + 1}/${day.date.getDate()}`, left + index * step - 3, 260);
     }
   });
-  if (!model.rates.length) { ctx.fillStyle = "#667085"; ctx.fillText("対象期間の定期預金はありません。", left + 40, 120); }
+  if (!model.rates.length) { ctx.fillStyle = "#667085"; ctx.fillText("No term deposits in this period.", left + 40, 120); }
   const averageY = top + plotHeight * (1 - monthlyAverage / max);
   ctx.strokeStyle = "#344054"; ctx.lineWidth = 2; ctx.setLineDash([7, 4]);
   ctx.beginPath(); ctx.moveTo(left, averageY); ctx.lineTo(left + plotWidth, averageY); ctx.stroke(); ctx.setLineDash([]);
@@ -1316,9 +1316,9 @@ function renderChart() {
   ctx.fillStyle = "#6941c6";
   for (let tick = 0; tick <= 4; tick++) {
     const rate = yieldMax * tick / 4;
-    ctx.fillText(new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 2 }).format(rate) + "%", left + plotWidth + 8, yieldY(rate) + 4);
+    ctx.fillText(new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(rate) + "%", left + plotWidth + 8, yieldY(rate) + 4);
   }
-  ctx.fillText("年率", left + plotWidth + 8, 12);
+  ctx.fillText("APR", left + plotWidth + 8, 12);
   ctx.strokeStyle = "#6941c6"; ctx.lineWidth = 2.5; ctx.beginPath();
   let connected = false;
   model.days.forEach((day, index) => {
@@ -1343,25 +1343,25 @@ function renderChart() {
   ctx.strokeRect(left + selectedIndex * step, top, step, plotHeight);
   ctx.lineWidth = 1; ctx.fillStyle = "#172033";
   const selectedDay = model.days[selectedIndex];
-  ctx.fillText("選択 " + (selectedDay.date.getMonth() + 1) + "/" + selectedDay.date.getDate(), Math.min(left + selectedIndex * step, left + plotWidth - 76), 12);
+  ctx.fillText("Selected " + (selectedDay.date.getMonth() + 1) + "/" + selectedDay.date.getDate(), Math.min(left + selectedIndex * step, left + plotWidth - 76), 12);
   const drawAverageLabel = (text, x, lineY, color) => {
     const y = Math.max(top + 14, lineY - 6), textWidth = ctx.measureText(text).width;
     ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(x - 3, y - 12, textWidth + 6, 16);
     ctx.fillStyle = color; ctx.fillText(text, x, y);
   };
-  drawAverageLabel("月平均利息 " + format(monthlyAverage), left + 5, averageY, "#344054");
+  drawAverageLabel("Average Interest " + format(monthlyAverage), left + 5, averageY, "#344054");
   if (averageYield !== null) {
-    const text = "月平均利率 " + formatYieldPercent(averageYield);
+    const text = "Average Yield " + formatYieldPercent(averageYield);
     drawAverageLabel(text, left + plotWidth - ctx.measureText(text).width - 5, yieldY(averageYield), "#b54708");
   }
-  canvas.setAttribute("aria-label", "日次定期利息（税前）・選択日 " + profitDateValue(selectedDay.date));
+  canvas.setAttribute("aria-label", "Daily Term Interest (Pre-Tax) — Selected Date: " + profitDateValue(selectedDay.date));
   };
   const legend = document.querySelector("#dailyInterestLegend"); legend.replaceChildren();
   model.rates.forEach((rate, index) => {
     const item = document.createElement("span"), swatch = document.createElement("i");
-    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`年利 ${rate}%`)); legend.appendChild(item);
+    swatch.style.backgroundColor = colors[index]; item.append(swatch, document.createTextNode(`APR ${rate}%`)); legend.appendChild(item);
   });
-  [["日別平均利回り（右軸）", "#6941c6", "solid"], ["月平均利回り（右軸）", "#b54708", "dashed"], ["月平均日次利息（左軸）", "#344054", "dashed"]].forEach(([label, color, style]) => {
+  [["Daily Average Yield (Right Axis)", "#6941c6", "solid"], ["Monthly Average Yield (Right Axis)", "#b54708", "dashed"], ["Monthly Average Daily Interest (Left Axis)", "#344054", "dashed"]].forEach(([label, color, style]) => {
     const item = document.createElement("span"), line = document.createElement("i");
     line.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + style + " " + color;
     item.append(line, document.createTextNode(label)); legend.appendChild(item);
@@ -1376,7 +1376,7 @@ function renderChart() {
     const container = document.querySelector("#dailyBreakdown");
     renderForecastAmounts(container, day.date, "Daily Term Interest (Pre-Tax)", day.total, model.rates, day.values, format);
     const row = document.createElement("tr"), label = document.createElement("th"), value = document.createElement("td");
-    label.scope = "row"; label.textContent = "平均利回り（税前・年率）"; value.id = "selectedDailyYield"; value.textContent = formatYieldPercent(day.yieldRate);
+    label.scope = "row"; label.textContent = "Average Yield (Pre-Tax APR)"; value.id = "selectedDailyYield"; value.textContent = formatYieldPercent(day.yieldRate);
     row.append(label, value); container.querySelector("tbody").appendChild(row);
   };
   selector.onchange = () => selectHistoryDate(selector.id, selector.value, true); detail();
@@ -1444,12 +1444,12 @@ function renderYieldChart() {
     ctx.fillStyle = "#8a94a6";
     ctx.font = "14px -apple-system, BlinkMacSystemFont, sans-serif";
     const emptyText = invalidCount
-      ? "登録内容を確認してください。"
-      : "運用中の定期預金がありません。";
+      ? "Check the registered deposit details."
+      : "No active term deposits.";
     ctx.fillText(emptyText, padding.left + 12, padding.top + plotH / 2);
     document.querySelector("#yieldBreakdown").textContent = invalidCount
-      ? `グラフに表示できない預金 ${invalidCount}件`
-      : "運用元本合計 ￥0｜平均運用利回り 0.000%";
+      ? `${invalidCount} deposits cannot be charted`
+      : "Total Principal: ¥0 | Weighted APR: 0.000%";
     return;
   }
 
@@ -1495,10 +1495,10 @@ function renderYieldChart() {
   ctx.setLineDash([]);
   ctx.fillStyle = "#087443";
   ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
-  ctx.fillText(`平均 ${averageYield.toFixed(3)}%`, padding.left + 8, Math.max(padding.top + 14, averageY - 7));
+  ctx.fillText(`Avg ${averageYield.toFixed(3)}%`, padding.left + 8, Math.max(padding.top + 14, averageY - 7));
 
   document.querySelector("#yieldBreakdown").textContent =
-    `運用元本合計 ${formatYen(totalPrincipal)}｜平均運用利回り ${averageYield.toFixed(3)}%｜運用中 ${active.length}件${invalidCount ? `｜要確認 ${invalidCount}件` : ""}`;
+    `Total Principal: ${formatYen(totalPrincipal)} | Weighted APR: ${averageYield.toFixed(3)}% | Active: ${active.length}${invalidCount ? ` | Check: ${invalidCount}` : ""}`;
 }
 
 function loadProfitSelection() {
@@ -1524,8 +1524,8 @@ function renderProfitSeriesControls() {
     input.closest("label").classList.toggle("selected", input.checked);
   });
   document.querySelector("#profitSeriesStatus").textContent = selectedProfitKeys.size
-    ? `${selectedProfitKeys.size}種類を表示中`
-    : "表示する損益を選択してください。";
+    ? `${selectedProfitKeys.size} categories shown`
+    : "Select P&L categories to display.";
 }
 
 function saveProfitSelection() {
@@ -1648,7 +1648,7 @@ function drawProfitDateMarker(point, index) {
   ctx.setLineDash([]);
   ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fillStyle = "#245fc2"; ctx.fill();
   ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
-  const label = `選択 ${formatDate(point.date)}`;
+  const label = `Selected ${formatDate(point.date)}`;
   ctx.font = "bold 11px -apple-system, BlinkMacSystemFont, sans-serif";
   const labelWidth = ctx.measureText(label).width;
   const labelX = Math.min(model.width - labelWidth - 12, Math.max(model.padding.left + 3, x + 6));
@@ -1701,7 +1701,7 @@ function monthlyProfitRows(today = new Date(), year = dateAtMidnight(today).getF
     const actual = actualEnd >= start ? cumulativeInterest(start, actualEnd, true) : 0;
     const forecast = forecastStart <= end ? cumulativeInterest(forecastStart, end, true) : 0;
     return { month: month + 1, actual, forecast, total: actual + forecast,
-      status: end <= day ? "実績" : start > day ? "予測" : "実績＋予測" };
+      status: end <= day ? "Actual" : start > day ? "Forecast" : "Actual + Forecast" };
   });
 }
 
@@ -1717,7 +1717,7 @@ function renderMonthlyProfit() {
     const tr = document.createElement("tr");
     const month = document.createElement("th");
     month.scope = "row";
-    month.textContent = `${row.month}月`;
+    month.textContent = `${row.month}`;
     const status = document.createElement("small");
     status.textContent = row.status;
     month.appendChild(status);
@@ -1774,27 +1774,27 @@ function monthlyOperatingYieldRows(today = new Date(), year = dateAtMidnight(tod
 }
 
 function renderMonthlyOperatingYield() {
-  const currencyLabel = yieldCurrency === "all" ? "合計" : yieldCurrency;
+  const currencyLabel = yieldCurrency === "all" ? "Total" : yieldCurrency;
   document.querySelector("#yieldCurrency").value = yieldCurrency;
   document.querySelector("#yieldCurrencyNote").textContent = yieldCurrency === "JPY"
-    ? "円建て・ヘッジ損益なし"
+    ? "JPY deposits; hedge P&L excluded"
     : yieldCurrency === "USD"
-      ? "円換算・ヘッジ実現損益込み"
-      : "円換算・全通貨合算";
+      ? "JPY equivalent; realized hedge P&L included"
+      : "JPY equivalent; all currencies";
   document.querySelector("#monthlyYieldTitle").textContent = `Monthly Annualized Return — ${profitYear}`;
   document.querySelector("#monthlyYieldCaption").textContent = `Monthly Annualized Returns and Breakdown — ${profitYear}, ${currencyLabel}`;
   const body = document.querySelector("#monthlyYieldBody");
   body.replaceChildren();
   monthlyOperatingYieldRows(new Date(), profitYear, yieldCurrency).filter(row => !profitMonth || row.month === profitMonth).forEach(row => {
     const tr = document.createElement("tr");
-    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${row.month}月`;
+    const label = document.createElement("th"); label.scope = "row"; label.textContent = `${row.month}`;
     const status = document.createElement("small");
-    status.textContent = row.future ? "未到来" : row.partial ? `今日まで・${row.elapsedDays}日間` : `実績・${row.elapsedDays}日間`;
+    status.textContent = row.future ? "Future" : row.partial ? `Through Today: ${row.elapsedDays} days` : `Actual: ${row.elapsedDays} days`;
     label.appendChild(status); tr.appendChild(label);
     const rate = document.createElement("td"); rate.className = "monthly-yield-rate";
-    rate.textContent = row.rate === null ? "—" : `${new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(row.rate)}%`;
+    rate.textContent = row.rate === null ? "—" : `${new Intl.NumberFormat("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format(row.rate)}%`;
     rate.classList.toggle("negative", row.rate !== null && row.rate < 0);
-    if (!row.future && row.averageBalance === 0) rate.title = "平均残高が0のため利回りを計算できません。";
+    if (!row.future && row.averageBalance === 0) rate.title = "Return is unavailable because average balance is zero.";
     tr.appendChild(rate);
     ["averageBalance", "interest", "depositFx", "hedgeRealized", "profit"].forEach(key => {
       const td = document.createElement("td");
@@ -1811,10 +1811,10 @@ function profitDisplayPeriod(year, month = 0) {
 }
 
 const CONFIRMED_PROFIT_SERIES = [
-  { key: "termInterest", name: "定期預金利息（税後）", color: "#2f6fed" },
-  { key: "savingsInterest", name: "普通預金利息（税後）", color: "#079455" },
-  { key: "depositFx", name: "確定損益_預金", color: "#8750c7" },
-  { key: "hedge", name: "確定損益_ヘッジ", color: "#f79009" },
+  { key: "termInterest", name: "Term Interest (After Tax)", color: "#2f6fed" },
+  { key: "savingsInterest", name: "Savings Interest (After Tax)", color: "#079455" },
+  { key: "depositFx", name: "Realized P&L — Deposits", color: "#8750c7" },
+  { key: "hedge", name: "Realized P&L — Hedge", color: "#f79009" },
 ];
 
 function dailyConfirmedProfit(year, month, currency = "all") {
@@ -1897,14 +1897,14 @@ function renderConfirmedProfitChart() {
     model.days.forEach((day, index) => { const x = left + (index + 0.5) * step, y = yCumulative(day.cumulativeProfit); if (index) ctx.lineTo(x, y); else ctx.moveTo(x, y); }); ctx.stroke();
     ctx.fillStyle = "#6941c6"; model.days.forEach((day, index) => { ctx.beginPath(); ctx.arc(left + (index + 0.5) * step, yCumulative(day.cumulativeProfit), 2, 0, Math.PI * 2); ctx.fill(); });
     ctx.strokeStyle = "#172033"; ctx.lineWidth = 2; ctx.strokeRect(left + selected * step, top, step, plotHeight); ctx.lineWidth = 1;
-    label("月平均損益 " + formatWholeAmount(model.averageProfit), left + 5, yFor(model.averageProfit), "#344054");
-    ctx.fillStyle = "#172033"; ctx.fillText("選択 " + formatDate(model.days[selected].date), Math.min(left + selected * step, right - 75), 14); ctx.fillStyle = "#6941c6"; ctx.fillText("累計利益", right + 7, 14);
+    label("Average Daily P&L " + formatWholeAmount(model.averageProfit), left + 5, yFor(model.averageProfit), "#344054");
+    ctx.fillStyle = "#172033"; ctx.fillText("Selected " + formatDate(model.days[selected].date), Math.min(left + selected * step, right - 75), 14); ctx.fillStyle = "#6941c6"; ctx.fillText("Cumulative P&L", right + 7, 14);
     canvas.dataset.averageProfit = String(model.averageProfit); canvas.dataset.totalProfit = String(model.totalProfit); canvas.dataset.cumulativeProfit = String(model.days[selected].cumulativeProfit);
-    canvas.setAttribute("aria-label", "日別確定損益・選択日 " + profitDateValue(model.days[selected].date));
+    canvas.setAttribute("aria-label", "Daily Realized P&L — Selected Date: " + profitDateValue(model.days[selected].date));
   };
   const legend = document.querySelector("#confirmedProfitLegend"); legend.replaceChildren();
-  [...CONFIRMED_PROFIT_SERIES, { name: "累計利益（月初から・右軸）", color: "#6941c6", line: true }, { name: "月平均損益（左軸）", color: "#344054", dashed: true }].forEach(series => { const item = document.createElement("span"), swatch = document.createElement("i"); if (series.line || series.dashed) swatch.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + (series.dashed ? "dashed " : "solid ") + series.color; else swatch.style.backgroundColor = series.color; item.append(swatch, document.createTextNode(series.name)); legend.appendChild(item); });
-  document.querySelector("#confirmedProfitAverage").textContent = "月平均損益：" + formatWholeAmount(model.averageProfit) + "｜月合計利益：" + formatWholeAmount(model.totalProfit);
+  [...CONFIRMED_PROFIT_SERIES, { name: "Cumulative P&L (Month-to-Date, Right Axis)", color: "#6941c6", line: true }, { name: "Average Daily P&L (Left Axis)", color: "#344054", dashed: true }].forEach(series => { const item = document.createElement("span"), swatch = document.createElement("i"); if (series.line || series.dashed) swatch.style.cssText = "width:22px;height:0;border-radius:0;border-top:2px " + (series.dashed ? "dashed " : "solid ") + series.color; else swatch.style.backgroundColor = series.color; item.append(swatch, document.createTextNode(series.name)); legend.appendChild(item); });
+  document.querySelector("#confirmedProfitAverage").textContent = "Monthly Average Daily P&L: " + formatWholeAmount(model.averageProfit) + " | Monthly Total P&L: " + formatWholeAmount(model.totalProfit);
   const selector = document.querySelector("#confirmedProfitDate"), previous = historySelectedDate || selector.value;
   selector.replaceChildren(...model.days.map(day => new Option(formatDate(day.date), profitDateValue(day.date)))); if (model.days.some(day => profitDateValue(day.date) === previous)) selector.value = previous;
   const detail = (reveal = false) => {
@@ -1912,7 +1912,7 @@ function renderConfirmedProfitChart() {
     const container = document.querySelector("#confirmedProfitDetail");
     renderForecastAmounts(container, day.date, "Daily Realized Profit & Loss", day.total, CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => day.values[series.key]), formatWholeAmount);
     container.querySelectorAll("tbody tr").forEach((row, index) => { if (index) row.querySelector("th").textContent = CONFIRMED_PROFIT_SERIES[index - 1].name; if ((index ? day.values[CONFIRMED_PROFIT_SERIES[index - 1].key] : day.total) < 0) row.querySelector("td").style.color = "#b42318"; });
-    const row = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td"); th.scope = "row"; th.textContent = "累計利益（月初から）"; td.id = "confirmedCumulativeProfit"; td.textContent = formatWholeAmount(day.cumulativeProfit); if (day.cumulativeProfit < 0) td.style.color = "#b42318"; row.append(th, td); container.querySelector("tbody").appendChild(row);
+    const row = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td"); th.scope = "row"; th.textContent = "Cumulative P&L (Month-to-Date)"; td.id = "confirmedCumulativeProfit"; td.textContent = formatWholeAmount(day.cumulativeProfit); if (day.cumulativeProfit < 0) td.style.color = "#b42318"; row.append(th, td); container.querySelector("tbody").appendChild(row);
   };
   selector.onchange = () => selectHistoryDate(selector.id, selector.value, true); detail(); bindForecastDateSelection(canvas, selector, { left, width: plotWidth, top, bottom, coordinateHeight: height }, width, detail);
 }
@@ -1931,11 +1931,11 @@ function renderProfitChart() {
   const seriesList = selectedProfitSeries();
   const today = dateAtMidnight(new Date());
   const yearSelect = document.querySelector("#profitYear");
-  yearSelect.replaceChildren(...availableProfitYears(today).map(year => new Option(`${year}年`, String(year))));
+  yearSelect.replaceChildren(...availableProfitYears(today).map(year => new Option(`${year}`, String(year))));
   yearSelect.value = String(profitYear);
   document.querySelector("#profitMonth").value = String(profitMonth);
   const period = profitDisplayPeriod(profitYear, profitMonth);
-  document.querySelector("#profitPeriod").textContent = `${formatDate(period.start)}〜${formatDate(period.end)}（年初からの累計）`;
+  document.querySelector("#profitPeriod").textContent = `${formatDate(period.start)}–${formatDate(period.end)} (Year-to-Date)`;
   const canvas = els.profitChart;
   const ctx = canvas.getContext("2d");
   const width = Math.max(320, canvas.parentElement.clientWidth);
@@ -2020,7 +2020,7 @@ function renderProfitChart() {
     ctx.strokeStyle = "#667085"; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
     ctx.beginPath(); ctx.moveTo(todayX, padding.top); ctx.lineTo(todayX, height - padding.bottom); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = "#526174";
-    ctx.fillText("今日", Math.min(width - padding.right - 26, todayX + 4), padding.top + 12);
+    ctx.fillText("Today", Math.min(width - padding.right - 26, todayX + 4), padding.top + 12);
   }
   ctx.fillStyle = "#667085";
   const ticks = profitMonth
@@ -2034,12 +2034,12 @@ function renderProfitChart() {
   if (!seriesList.length) {
     ctx.fillStyle = "#667085";
     ctx.textAlign = "center";
-    ctx.fillText("表示する損益を選択してください", padding.left + plotW / 2, padding.top + plotH / 2);
+    ctx.fillText("Select P&L categories to display", padding.left + plotW / 2, padding.top + plotH / 2);
     ctx.textAlign = "start";
   }
   const legend = document.querySelector("#profitLegend");
   legend.replaceChildren();
-  [...seriesList, { key: "total", label: "選択した損益の合計（黒線）", color: "#172033" }].forEach(series => {
+  [...seriesList, { key: "total", label: "Selected P&L Total (Black Line)", color: "#172033" }].forEach(series => {
     const item = document.createElement("div"); item.className = "profit-legend-item";
     const label = document.createElement("span"); label.textContent = series.label;
     label.style.setProperty("--series-color", series.color);
@@ -2055,21 +2055,21 @@ function renderProfitChart() {
   showProfitPoint(diffDays(yearStart, selectedDate));
   const yearEndProfit = points[points.length - 1].value;
   const breakdown = document.querySelector("#profitBreakdown");
-  const endLabel = profitMonth ? formatDate(yearEnd) : "12月31日";
-  if (yearEnd < today) breakdown.textContent = endLabel + " 累計 " + formatYen(yearEndProfit) + "（実績）";
-  else if (yearStart > today) breakdown.textContent = endLabel + " 累計予測 " + formatYen(yearEndProfit);
-  else breakdown.textContent = "今日まで " + formatYen(points[diffDays(yearStart, today)].value) + "｜" + endLabel + " 累計予測 " + formatYen(yearEndProfit);
+  const endLabel = profitMonth ? formatDate(yearEnd) : "Dec 31";
+  if (yearEnd < today) breakdown.textContent = endLabel + " Cumulative: " + formatYen(yearEndProfit) + " (Actual)";
+  else if (yearStart > today) breakdown.textContent = endLabel + " Cumulative Forecast: " + formatYen(yearEndProfit);
+  else breakdown.textContent = "Through Today: " + formatYen(points[diffDays(yearStart, today)].value) + " | " + endLabel + " Cumulative Forecast: " + formatYen(yearEndProfit);
 }
 
 function applyManualUsdRate() {
   const rate = Number(els.manualUsdRate.value);
   if (!Number.isFinite(rate) || rate <= 0) {
-    alert("USDの現在レートを正しく入力してください。");
+    alert("Enter a valid current USDJPY rate.");
     return;
   }
   const foreign = foreignDeposits();
   if (!foreign.length) {
-    alert("運用中のUSD預金が登録されていません。");
+    alert("No active USD deposits are registered.");
     return;
   }
   const today = dateAtMidnight(new Date());
@@ -2099,15 +2099,15 @@ function depositHistoryNames(field, bankName = "") {
   return [...new Set(state.deposits
     .filter(deposit => field !== "productName" || !bankName.trim() || String(deposit.bankName || "").trim() === bankName.trim())
     .map(deposit => String(deposit[field] || "").trim()).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, "ja"));
+    .sort((a, b) => a.localeCompare(b, "en"));
 }
 
 function renderDepositHistory() {
   const bank = document.querySelector("#bankName").value;
-  for (const [selectId, field, placeholder] of [["bankHistory", "bankName", "過去の金融機関から選択"], ["productHistory", "productName", "過去の商品から選択"]]) {
+  for (const [selectId, field, placeholder] of [["bankHistory", "bankName", "Choose a Previous Bank"], ["productHistory", "productName", "Choose a Previous Product"]]) {
     const select = document.querySelector("#" + selectId);
     const names = depositHistoryNames(field, bank);
-    select.replaceChildren(new Option(names.length ? placeholder : "登録済みの候補なし（直接入力）", ""), ...names.map(name => new Option(name, name)));
+    select.replaceChildren(new Option(names.length ? placeholder : "No Previous Entries — Type a New Name", ""), ...names.map(name => new Option(name, name)));
     const value = document.querySelector("#" + field).value;
     select.value = names.includes(value) ? value : "";
     select.disabled = names.length === 0;
@@ -2193,7 +2193,7 @@ function createFullBackup() {
 }
 
 function validateFullBackup(backup) {
-  const invalid = () => { throw new Error("バックアップの形式・内容が正しくありません。対応する全データJSONを選択してください。"); };
+  const invalid = () => { throw new Error("Invalid backup format or contents. Choose a supported full-data JSON backup."); };
   const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
   if (!record(backup) || backup.format !== "term-deposit-dashboard-backup" || backup.version !== 1 || !record(backup.storage)) invalid();
   const storage = backup.storage;
@@ -2266,7 +2266,7 @@ function restoreFullBackup(backup) {
     // Remove partially written data first, allowing rollback when quota is full.
     BACKUP_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
     previous.forEach(([key, value]) => { if (value !== null) localStorage.setItem(key, value); });
-    throw new Error("保存できなかったため、復元を取り消しました。端末の空き容量などを確認してください。");
+    throw new Error("Restore was rolled back because data could not be saved. Check available device storage.");
   }
 }
 
@@ -2278,7 +2278,7 @@ function downloadFullBackup() {
   link.download = `term-deposit-dashboard-all-${profitDateValue(new Date())}.json`;
   document.body.appendChild(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  document.querySelector("#backupStatus").textContent = "全保有者の全データを出力しました。ダウンロードしたJSONファイルを保管してください。";
+  document.querySelector("#backupStatus").textContent = "All data for all owners has been exported. Keep the downloaded JSON file as your backup.";
 }
 
 async function importFullBackup(event) {
@@ -2288,13 +2288,13 @@ async function importFullBackup(event) {
   try {
     const backup = JSON.parse((await file.text()).replace(/^\ufeff/, ""));
     const counts = validateFullBackup(backup);
-    if (!confirm(`全データを復元しますか？\n保有者 ${counts.owners}名・定期預金 ${counts.deposits}件・FX会社 ${counts.companies}社・普通預金の金融機関 ${counts.banks}件\nFX損益・普通預金利息・余剰資金・表示設定を含む、現在の全保有者のデータを置き換えます。必要な場合は先に「全データ出力」で現在のデータを保存してください。`)) {
-      status.textContent = "復元をキャンセルしました。データは変更していません。"; return;
+    if (!confirm(`Restore all data?\nOwners: ${counts.owners}; Term deposits: ${counts.deposits}; FX brokers: ${counts.companies}; Savings banks: ${counts.banks}\nThis replaces every owner’s data, including FX P&L, savings interest, surplus funds and display settings. Export All Data first if you need a backup of the current data.`)) {
+      status.textContent = "Restore canceled. No data was changed."; return;
     }
     restoreFullBackup(backup);
     window.location.reload();
   } catch (error) {
-    status.textContent = `復元できませんでした。${error instanceof SyntaxError ? "JSONファイルの内容を確認してください。" : error.message}`;
+    status.textContent = `Restore failed. ${error instanceof SyntaxError ? "Check the contents of the JSON file." : error.message}`;
   } finally { input.value = ""; }
 }
 
@@ -2322,7 +2322,7 @@ els.form.addEventListener("submit", event => {
   };
 
   if (dateAtMidnight(deposit.maturityDate) <= dateAtMidnight(deposit.startDate)) {
-    alert("満期日は預入日より後の日付にしてください。");
+    alert("The maturity date must be after the deposit date.");
     return;
   }
   if (deposit.currency === "JPY") {
@@ -2362,7 +2362,7 @@ els.fxUnsettledProfit.addEventListener("input", () => {
     data.unrealized = value;
     data.updatedAt = new Date().toISOString();
     saveFxLedger();
-    document.querySelector("#fxUnrealizedUpdatedAt").textContent = `最終更新：${new Date(data.updatedAt).toLocaleString("ja-JP")}`;
+    document.querySelector("#fxUnrealizedUpdatedAt").textContent = `Last updated: ${new Date(data.updatedAt).toLocaleString("en-US")}`;
   });
 });
 [els.surplusAmount, els.surplusAnnualRate].forEach(input => {
@@ -2418,7 +2418,7 @@ els.importInput.addEventListener("change", async e => {
   if (!file) return;
   const text = await file.text();
   const rows = parseCSV(text.replace(/^\ufeff/,""));
-  if (rows.length < 2) return alert("CSVの内容を確認してください。");
+  if (rows.length < 2) return alert("Check the CSV file contents.");
   const headers = rows[0];
   const imported = rows.slice(1).filter(r => r.some(Boolean)).map(row => {
     const obj = {};
@@ -2492,9 +2492,9 @@ document.querySelector("#ownerSelector").addEventListener("change", event => {
   render();
 });
 document.querySelector("#addOwnerButton").addEventListener("click", () => {
-  const name = prompt("預金保有者の名前を入力してください（例：父、母）。")?.trim();
+  const name = prompt("Enter the deposit owner’s name (e.g. Parent or Partner).")?.trim();
   if (!name) return;
-  if (owners.some(o => o.name === name)) return alert("同じ名前の保有者が登録されています。");
+  if (owners.some(o => o.name === name)) return alert("An owner with that name already exists.");
   const owner = { id: crypto.randomUUID(), name };
   owners.push(owner);
   localStorage.setItem(OWNERS_STORAGE_KEY, JSON.stringify(owners));
@@ -2506,9 +2506,9 @@ document.querySelector("#addOwnerButton").addEventListener("click", () => {
 document.querySelector("#renameOwnerButton").addEventListener("click", () => {
   if (selectedOwnerId === "all") return;
   const owner = owners.find(o => o.id === selectedOwnerId);
-  const name = prompt("保有者の名前を変更します。", owner.name)?.trim();
+  const name = prompt("Rename this owner.", owner.name)?.trim();
   if (!name) return;
-  if (owners.some(o => o.id !== owner.id && o.name === name)) return alert("同じ名前の保有者が登録されています。");
+  if (owners.some(o => o.id !== owner.id && o.name === name)) return alert("An owner with that name already exists.");
   owner.name = name;
   localStorage.setItem(OWNERS_STORAGE_KEY, JSON.stringify(owners));
   render();
@@ -2547,7 +2547,7 @@ document.querySelector("#profitDetailDate").addEventListener("change", event => 
   const validYearIndex = profitDateIndex(event.target.value, profitYear);
   const index = validYearIndex === null || !profitChartModel ? null : diffDays(profitChartModel.points[0].date, dateAtMidnight(event.target.value));
   if (index === null || index < 0 || index >= profitChartModel.points.length) {
-    event.target.setCustomValidity("選択した期間内の正しい日付を指定してください。");
+    event.target.setCustomValidity("Choose a valid date within the selected period.");
     event.target.reportValidity();
     return;
   }
@@ -2589,10 +2589,10 @@ document.querySelector("#fxPrincipalUsd").addEventListener("input", event => {
   input.setAttribute("aria-invalid", invalid ? "true" : "false");
   const status = document.querySelector("#fxPrincipalSaveStatus");
   status.classList.toggle("negative", invalid);
-  if (invalid) { status.textContent = "元本は0以上の数値を入力してください。不正な値は保存されません。"; return; }
+  if (invalid) { status.textContent = "Enter a non-negative position amount. Invalid values are not saved."; return; }
   fxOwnerData(selectedOwnerId, true).principalUsd = amount;
   saveFxLedger(); renderFxHedgeRatio();
-  status.textContent = "保存しました（この端末内に自動保存）";
+  status.textContent = "Saved on this device.";
 });
 
 document.querySelector("#bankHistory").addEventListener("change", event => {
@@ -2641,7 +2641,7 @@ document.querySelector("#confirmedProfitCurrency").addEventListener("change", ()
 MARGIN_SIMULATOR_FIELDS.forEach(key => {
   const input = document.querySelector("#margin-" + key);
   input.addEventListener("input", saveMarginSimulatorInput);
-  input.addEventListener("blur", () => { if (input.value.trim() && input.getAttribute("aria-invalid") !== "true") input.value = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 8 }).format(parseFxAmount(input.value)); });
+  input.addEventListener("blur", () => { if (input.value.trim() && input.getAttribute("aria-invalid") !== "true") input.value = new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 }).format(parseFxAmount(input.value)); });
 });
 document.querySelector("#marginShockSlider").addEventListener("input", event => {
   document.querySelector("#margin-shockRate").value = event.target.value; saveMarginSimulatorInput();

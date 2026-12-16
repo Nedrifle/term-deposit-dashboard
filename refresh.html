@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -7,8 +7,8 @@
   <title>Update Dashboard</title>
 </head>
 <body>
-  <p>最新版の画面を読み込んでいます。保存データはそのまま引き継ぎます。</p>
-  <p><a id="openApp" href="./index.html">アプリを開く</a></p>
+  <p>Loading the latest version. Your saved data will be retained.</p>
+  <p><a id="openApp" href="./index.html">Open App</a></p>
   <script>
     const target = new URL("./index.html", window.location.href);
     target.searchParams.set("refresh", String(Date.now()));

@@ -174,3 +174,5 @@ Node.jsで `node tests/interest-boundaries.cjs`、`node tests/fx-breakdown.cjs`�
 - Deposit Balance Trend / Daily Term Interest (Pre-Tax) / Daily Realized Profit & Lossは「Monthly Trends」に集約しています。共通の年度・月選択と、任意のグラフで選んだ日付が3グラフで連動します。通貨は各グラフで個別に切り替えられ、選択日を保持します。
 
 - FXタブのFX Margin SimulatorはUSDJPYショートの数量・純資産・現在/想定レートから維持率と追加資金を計算します。必要証拠金率4%・判定基準100%を初期値とし変更できます。試算専用の保有者別データをFX台帳内に保存し、実際のポジション・損益を変更せず、全データJSONに含めます。必要証拠金は各レートで再計算するモデルです。
+
+- The application UI is fully in English, including inputs, controls, charts, help dialogs, and status/error messages. Existing owner, bank, product and broker names remain unchanged. Storage keys, backup schemas and CSV column identifiers are unchanged.
