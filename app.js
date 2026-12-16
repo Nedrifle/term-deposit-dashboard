@@ -37,7 +37,7 @@ let yieldCurrency = localStorage.getItem(YIELD_CURRENCY_STORAGE_KEY) || "all";
 if (!["JPY", "USD", "all"].includes(yieldCurrency)) yieldCurrency = "all";
 const PROFIT_SELECTION_KEY = "term-deposit-profit-selection-v1";
 let selectedProfitKeys = loadProfitSelection();
-const APP_VIEWS = new Set(["dashboard", "active", "matured", "data", "fx", "savings"]);
+const APP_VIEWS = new Set(["dashboard", "details", "active", "matured", "data", "fx", "savings"]);
 let currentView = viewFromHash();
 const state = {
   deposits: loadDeposits(),
@@ -618,6 +618,7 @@ function viewFromHash() {
 function applyView() {
   currentView = viewFromHash();
   els.dashboardView.hidden = currentView !== "dashboard";
+  document.querySelector("#detailsView").hidden = currentView !== "details";
   els.depositsView.hidden = currentView !== "active" && currentView !== "matured";
   els.dataView.hidden = currentView !== "data";
   document.querySelector("#fxView").hidden = currentView !== "fx";
@@ -631,13 +632,7 @@ function applyView() {
   });
 
   if (currentView === "active" || currentView === "matured") renderDeposits();
-  if (currentView === "dashboard") {
-    requestAnimationFrame(() => {
-      renderYieldChart();
-      renderChart();
-      renderProfitChart();
-    });
-  }
+  if (currentView === "dashboard" || currentView === "details") requestAnimationFrame(renderVisibleCharts);
 }
 
 function loadDeposits() {
@@ -2469,12 +2464,12 @@ function parseCSV(text) {
   return rows;
 }
 
-window.addEventListener("resize", () => {
-  if (currentView !== "dashboard") return;
-  renderYieldChart();
-  renderChart();
-  renderProfitChart();
-});
+function renderVisibleCharts() {
+  if (currentView === "dashboard") renderYieldChart();
+  if (currentView === "details") { renderChart(); renderProfitChart(); }
+}
+
+window.addEventListener("resize", renderVisibleCharts);
 window.addEventListener("hashchange", applyView);
 
 formatSurplusAmount();
