@@ -14,3 +14,5 @@ run("selectedOwnerId='self';state.deposits=[]");near(run('dailyConfirmedProfit(2
 run("fxLedger.byOwner.self.realized['2026-01'].a=-20000");near(run('dailyConfirmedProfit(2026,1).days[30].cumulativeProfit'),-19690);
 near(run('dailyConfirmedProfit(2026,2).days[0].cumulativeProfit'),0);
 console.log('PASS daily realized profit: net daily interest, maturity FX, month-end savings/FX, losses, owner/currency scope, month-to-date cumulative gains/losses and resets, zero balances and leap year');
+
+near(model.totals.termInterest,460);near(model.totals.savingsInterest,310);near(model.totals.depositFx,10015);near(model.totals.hedge,-200);near(Object.values(model.totals).reduce((a,b)=>a+b,0),model.totalProfit);

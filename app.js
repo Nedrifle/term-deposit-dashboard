@@ -799,7 +799,7 @@ function formatSurplusAmount() {
   els.surplusAmount.value = state.surplusFunds.amount ? new Intl.NumberFormat("ja-JP").format(Math.trunc(state.surplusFunds.amount)) : "";
 }
 
-function renderForecastAmounts(container, date, title, totalValue, rates, values, format) {
+function renderForecastAmounts(container, date, title, totalValue, rates, values, format, itemLabel = rate => "年利 " + rate + "%") {
   container.replaceChildren();
   const table = document.createElement("table"); table.className = "forecast-amount-table";
   const caption = document.createElement("caption"); caption.textContent = formatDate(date) + " " + title; table.appendChild(caption);
@@ -810,7 +810,7 @@ function renderForecastAmounts(container, date, title, totalValue, rates, values
     const td = document.createElement("td"); td.textContent = format(amount); tr.append(th, td); body.appendChild(tr);
   };
   row("合計", totalValue, true);
-  rates.forEach((rate, index) => row("年利 " + rate + "%", values[index]));
+  rates.forEach((rate, index) => row(itemLabel(rate), values[index]));
   table.appendChild(body); container.appendChild(table);
 }
 
@@ -1750,7 +1750,8 @@ function dailyConfirmedProfit(year, month, currency = "all") {
     cumulativeProfit += total;
     return { date, values, total, cumulativeProfit };
   });
-  return { days, averageProfit: monthlyDailyAverage(days), totalProfit: cumulativeProfit };
+  const totals = Object.fromEntries(CONFIRMED_PROFIT_SERIES.map(series => [series.key, days.reduce((sum, day) => sum + day.values[series.key], 0)]));
+  return { days, averageProfit: monthlyDailyAverage(days), totalProfit: cumulativeProfit, totals };
 }
 
 function renderConfirmedProfitChart() {
@@ -1759,6 +1760,15 @@ function renderConfirmedProfitChart() {
   yearSelect.replaceChildren(...years.map(year => new Option(year + "年", String(year)))); yearSelect.value = String(confirmedProfitYear);
   monthSelect.replaceChildren(...Array.from({ length: 12 }, (_, index) => new Option((index + 1) + "月", String(index + 1)))); monthSelect.value = String(confirmedProfitMonth);
   const model = dailyConfirmedProfit(confirmedProfitYear, confirmedProfitMonth, document.querySelector("#confirmedProfitCurrency").value);
+  const monthlyDetail = document.querySelector("#confirmedProfitMonthlyDetail");
+  const monthStart = new Date(confirmedProfitYear, confirmedProfitMonth - 1, 1);
+  renderForecastAmounts(monthlyDetail, monthStart, "Monthly Realized Profit & Loss", model.totalProfit,
+    CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => model.totals[series.key]), formatWholeAmount, name => name);
+  monthlyDetail.querySelector("caption").textContent = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short" }).format(monthStart) + " — Monthly Realized Profit & Loss";
+  monthlyDetail.querySelectorAll("tbody tr").forEach((row, index) => {
+    const amount = index ? model.totals[CONFIRMED_PROFIT_SERIES[index - 1].key] : model.totalProfit;
+    if (amount < 0) row.querySelector("td").style.color = "#b42318";
+  });
   const canvas = document.querySelector("#confirmedProfitChart"), ctx = canvas.getContext("2d");
   const width = Math.max(700, canvas.parentElement.clientWidth), height = 330, ratio = window.devicePixelRatio || 1;
   canvas.width = width * ratio; canvas.height = height * ratio; canvas.style.width = width + "px"; canvas.style.height = height + "px"; ctx.scale(ratio, ratio);
