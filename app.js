@@ -223,7 +223,7 @@ function renderFxLedger() {
   const foot = document.querySelector("#fxLedgerFoot");
   head.replaceChildren(); body.replaceChildren(); foot.replaceChildren();
   const header = document.createElement("tr");
-  const monthHeading = document.createElement("th"); monthHeading.scope = "col"; monthHeading.textContent = "年月"; header.appendChild(monthHeading);
+  const monthHeading = document.createElement("th"); monthHeading.scope = "col"; monthHeading.textContent = "Year / Month"; header.appendChild(monthHeading);
   fxLedger.companies.forEach(company => {
     const th = document.createElement("th"); th.scope = "col";
     const name = document.createElement("span"); name.textContent = company.name; th.appendChild(name);
@@ -239,7 +239,7 @@ function renderFxLedger() {
     }
     header.appendChild(th);
   });
-  const totalHeading = document.createElement("th"); totalHeading.scope = "col"; totalHeading.textContent = "月合計"; header.appendChild(totalHeading); head.appendChild(header);
+  const totalHeading = document.createElement("th"); totalHeading.scope = "col"; totalHeading.textContent = "Monthly Total"; header.appendChild(totalHeading); head.appendChild(header);
   for (let month = 1; month <= 12; month++) {
     const key = `${fxYear}-${String(month).padStart(2, "0")}`;
     const row = document.createElement("tr");
@@ -261,7 +261,7 @@ function renderFxLedger() {
     const total = document.createElement("td"); total.id = `fxMonthTotal-${month}`; row.appendChild(total); body.appendChild(row);
   }
   const footer = document.createElement("tr");
-  const label = document.createElement("th"); label.scope = "row"; label.textContent = "年合計"; footer.appendChild(label);
+  const label = document.createElement("th"); label.scope = "row"; label.textContent = "Annual Total"; footer.appendChild(label);
   fxLedger.companies.forEach((company, index) => { const td = document.createElement("td"); td.id = `fxCompanyTotal-${index}`; footer.appendChild(td); });
   const total = document.createElement("td"); total.id = "fxYearTotal"; footer.appendChild(total); foot.appendChild(footer);
   els.fxSettledProfit.value = fxLegacyTotal() || "";
@@ -398,7 +398,7 @@ function renderSavingsLedger() {
   const head = document.querySelector("#savingsLedgerHead"), body = document.querySelector("#savingsLedgerBody"), foot = document.querySelector("#savingsLedgerFoot");
   head.replaceChildren(); body.replaceChildren(); foot.replaceChildren();
   const header = document.createElement("tr");
-  const monthHeading = document.createElement("th"); monthHeading.scope = "col"; monthHeading.textContent = "年月"; header.appendChild(monthHeading);
+  const monthHeading = document.createElement("th"); monthHeading.scope = "col"; monthHeading.textContent = "Year / Month"; header.appendChild(monthHeading);
   savingsLedger.banks.forEach(bank => {
     const th = document.createElement("th"); th.scope = "col";
     const name = document.createElement("span"); name.textContent = bank.name; th.appendChild(name);
@@ -412,7 +412,7 @@ function renderSavingsLedger() {
     }
     header.appendChild(th);
   });
-  const totalHeading = document.createElement("th"); totalHeading.scope = "col"; totalHeading.textContent = "月合計"; header.appendChild(totalHeading); head.appendChild(header);
+  const totalHeading = document.createElement("th"); totalHeading.scope = "col"; totalHeading.textContent = "Monthly Total"; header.appendChild(totalHeading); head.appendChild(header);
   for (let month = 1; month <= 12; month++) {
     const key = `${savingsYear}-${String(month).padStart(2, "0")}`;
     const row = document.createElement("tr");
@@ -431,7 +431,7 @@ function renderSavingsLedger() {
     const total = document.createElement("td"); total.id = `savingsMonthTotal-${month}`; row.appendChild(total); body.appendChild(row);
   }
   const footer = document.createElement("tr");
-  const label = document.createElement("th"); label.scope = "row"; label.textContent = "年合計"; footer.appendChild(label);
+  const label = document.createElement("th"); label.scope = "row"; label.textContent = "Annual Total"; footer.appendChild(label);
   savingsLedger.banks.forEach((bank, index) => { const td = document.createElement("td"); td.id = `savingsBankTotal-${index}`; footer.appendChild(td); });
   const total = document.createElement("td"); total.id = "savingsYearTotal"; footer.appendChild(total); foot.appendChild(footer);
   setSavingsSaveStatus(aggregate ? "全員合算を表示中" : "入力内容はこの端末内に自動保存されます。");
@@ -919,7 +919,7 @@ function renderDeposits() {
       const difference = dateAtMidnight(a.maturityDate) - dateAtMidnight(b.maturityDate);
       return showingMatured ? -difference : difference;
     });
-  els.depositViewTitle.textContent = showingMatured ? "満期済みの定期預金" : "運用中の定期預金";
+  els.depositViewTitle.textContent = showingMatured ? "Matured Term Deposits" : "Active Term Deposits";
   els.empty.textContent = showingMatured
     ? "満期済みの定期預金はありません。"
     : "運用中の定期預金はありません。";
@@ -1106,7 +1106,7 @@ function renderDepositBalanceForecast() {
     if (text !== undefined) element.textContent = text;
     parent.appendChild(element); return element;
   };
-  add("title", {}, "月別の預金残高の推移（金利別・円換算）");
+  add("title", {}, "Monthly Deposit Balance by Interest Rate (JPY)");
   const max = Math.max(...model.days.map(day => day.total), 1) * 1.1;
   const left = 85, top = 15, height = 240, width = 890, step = width / model.days.length;
   for (let index = 0; index <= 4; index++) {
@@ -1147,7 +1147,7 @@ function renderDepositBalanceForecast() {
     svg.setAttribute("aria-label", "金利別預金残高・選択日 " + profitDateValue(day.date));
     if (reveal) revealForecastDay(svg, left + (index + 0.5) * step, 1000);
     const detail = document.querySelector("#depositBalanceDetail");
-    renderForecastAmounts(detail, day.date, "預金残高", day.total, model.rates, day.balances, formatYen);
+    renderForecastAmounts(detail, day.date, "Deposit Balance", day.total, model.rates, day.balances, formatYen);
   };
   selector.onchange = () => showDetail(true); showDetail();
   bindForecastDateSelection(svg, selector, { left, width, top, bottom: top + height, coordinateHeight: 300 }, 1000, showDetail);
@@ -1285,7 +1285,7 @@ function renderChart() {
     const index = model.days.indexOf(day); draw(index);
     if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
     const container = document.querySelector("#dailyBreakdown");
-    renderForecastAmounts(container, day.date, "日次定期利息（税前）", day.total, model.rates, day.values, format);
+    renderForecastAmounts(container, day.date, "Daily Term Interest (Pre-Tax)", day.total, model.rates, day.values, format);
     const row = document.createElement("tr"), label = document.createElement("th"), value = document.createElement("td");
     label.scope = "row"; label.textContent = "平均利回り（税前・年率）"; value.id = "selectedDailyYield"; value.textContent = formatYieldPercent(day.yieldRate);
     row.append(label, value); container.querySelector("tbody").appendChild(row);
@@ -1581,9 +1581,9 @@ function showProfitPoint(index) {
   document.querySelector("#profitPreviousDay").disabled = index === 0;
   document.querySelector("#profitNextDay").disabled = index === profitChartModel.points.length - 1;
   drawProfitDateMarker(point, index);
-  const dateText = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "numeric", day: "numeric" }).format(point.date);
-  const status = point.date > profitChartModel.today ? "予測" : "実績";
-  document.querySelector("#profitDetailHeading").textContent = `${dateText}の内訳（${status}）`;
+  const dateText = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric" }).format(point.date);
+  const status = point.date > profitChartModel.today ? "Forecast" : "Actual";
+  document.querySelector("#profitDetailHeading").textContent = `Breakdown — ${dateText} (${status})`;
   profitChartModel.series.forEach(series => {
     const element = document.querySelector(`#profitDetail-${series.key}`);
     const value = point.values[series.key];
@@ -1620,9 +1620,9 @@ function renderMonthlyProfit() {
   const body = document.querySelector("#monthlyProfitBody");
   body.replaceChildren();
   const rows = monthlyProfitRows(new Date(), profitYear).filter(row => !profitMonth || row.month === profitMonth);
-  document.querySelector("#monthlyProfitTitle").textContent = `${profitYear}年 月ごとの損益（利息分）`;
-  document.querySelector("#monthlyProfitCaption").textContent = `${profitYear}年の月別税引後利息の実績と予測`;
-  document.querySelector("#monthlyProfitTotalLabel").textContent = profitMonth ? "月合計" : "年間合計";
+  document.querySelector("#monthlyProfitTitle").textContent = `Monthly Interest Income — ${profitYear}`;
+  document.querySelector("#monthlyProfitCaption").textContent = `Monthly After-Tax Interest: Actual and Forecast — ${profitYear}`;
+  document.querySelector("#monthlyProfitTotalLabel").textContent = profitMonth ? "Monthly Total" : "Annual Total";
   const totals = { actual: 0, forecast: 0, total: 0 };
   rows.forEach(row => {
     const tr = document.createElement("tr");
@@ -1692,8 +1692,8 @@ function renderMonthlyOperatingYield() {
     : yieldCurrency === "USD"
       ? "円換算・ヘッジ実現損益込み"
       : "円換算・全通貨合算";
-  document.querySelector("#monthlyYieldTitle").textContent = `${profitYear}年 月ごとの実運用利回り（年率換算）`;
-  document.querySelector("#monthlyYieldCaption").textContent = `${profitYear}年 ${currencyLabel}の月別年率換算利回りと計算内訳`;
+  document.querySelector("#monthlyYieldTitle").textContent = `Monthly Annualized Return — ${profitYear}`;
+  document.querySelector("#monthlyYieldCaption").textContent = `Monthly Annualized Returns and Breakdown — ${profitYear}, ${currencyLabel}`;
   const body = document.querySelector("#monthlyYieldBody");
   body.replaceChildren();
   monthlyOperatingYieldRows(new Date(), profitYear, yieldCurrency).filter(row => !profitMonth || row.month === profitMonth).forEach(row => {
@@ -1815,7 +1815,7 @@ function renderConfirmedProfitChart() {
   const detail = (reveal = false) => {
     const index = selector.selectedIndex, day = model.days[index]; draw(index); if (reveal) revealForecastDay(canvas, left + (index + 0.5) * step, width);
     const container = document.querySelector("#confirmedProfitDetail");
-    renderForecastAmounts(container, day.date, "日別確定損益", day.total, CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => day.values[series.key]), formatWholeAmount);
+    renderForecastAmounts(container, day.date, "Daily Realized Profit & Loss", day.total, CONFIRMED_PROFIT_SERIES.map(series => series.name), CONFIRMED_PROFIT_SERIES.map(series => day.values[series.key]), formatWholeAmount);
     container.querySelectorAll("tbody tr").forEach((row, index) => { if (index) row.querySelector("th").textContent = CONFIRMED_PROFIT_SERIES[index - 1].name; if ((index ? day.values[CONFIRMED_PROFIT_SERIES[index - 1].key] : day.total) < 0) row.querySelector("td").style.color = "#b42318"; });
     const row = document.createElement("tr"), th = document.createElement("th"), td = document.createElement("td"); th.scope = "row"; th.textContent = "累計利益（月初から）"; td.id = "confirmedCumulativeProfit"; td.textContent = formatWholeAmount(day.cumulativeProfit); if (day.cumulativeProfit < 0) td.style.color = "#b42318"; row.append(th, td); container.querySelector("tbody").appendChild(row);
   };
@@ -2055,7 +2055,7 @@ function openDialog(deposit = null) {
   document.querySelector("#afterMaturity").value = "close";
 
   if (deposit) {
-    els.dialogTitle.textContent = "定期預金を編集";
+    els.dialogTitle.textContent = "Edit Term Deposit";
     document.querySelector("#depositId").value = deposit.id;
     Object.entries(deposit).forEach(([key,value]) => {
       const el = document.querySelector(`#${key}`);
@@ -2067,7 +2067,7 @@ function openDialog(deposit = null) {
     }
     document.querySelector("#termMonths").value = String(suggestedTermMonths(deposit));
   } else {
-    els.dialogTitle.textContent = "定期預金を登録";
+    els.dialogTitle.textContent = "New Term Deposit";
     document.querySelector("#depositId").value = "";
     const today = dateAtMidnight(new Date());
     document.querySelector("#startDate").value = profitDateValue(today);
