@@ -914,6 +914,41 @@ function formatDate(date) {
   return new Intl.DateTimeFormat("en-US", { month: "numeric", day: "numeric" }).format(dateAtMidnight(date));
 }
 
+function activeDepositCurrencyBalances(active) {
+  const balances = new Map();
+  for (const deposit of active) {
+    const { currency } = deposit;
+    const principal = Number(deposit.principal);
+    const balance = balances.get(currency) || { currency, principal: 0, yen: 0 };
+    balance.principal += principal;
+    balance.yen += convertToYen(principal, deposit);
+    balances.set(currency, balance);
+  }
+  return [...balances.values()].sort((a, b) =>
+    Number(b.currency === "JPY") - Number(a.currency === "JPY") || a.currency.localeCompare(b.currency));
+}
+
+function renderActiveDepositBalances(balances) {
+  const list = document.querySelector("#activeCurrencyBalances");
+  const rates = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const amounts = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+  list.replaceChildren(...balances.map(({ currency, principal, yen }) => {
+    const row = document.createElement("div");
+    const label = document.createElement("dt");
+    const balance = document.createElement("dd");
+    label.textContent = currency;
+    balance.textContent = formatYen(yen);
+    if (currency !== "JPY") {
+      const detail = document.createElement("small");
+      const averageRate = principal > 0 ? rates.format(yen / principal) + " JPY/" + currency : "—";
+      detail.textContent = "(" + amounts.format(principal) + " " + currency + " · Avg. rate: " + averageRate + ")";
+      balance.append(detail);
+    }
+    row.append(label, balance);
+    return row;
+  }));
+}
+
 function renderSummary() {
   renderFxHedgeRatio();
   const today = dateAtMidnight(new Date());
@@ -923,7 +958,8 @@ function renderSummary() {
   const monthNet = cumulativeInterest(monthStart, today, true);
   const monthGross = cumulativeInterest(monthStart, today, false);
   const active = visibleDeposits().filter(d => isActiveOn(d, today));
-  const principalYen = active.reduce((sum, d) => sum + convertToYen(Number(d.principal), d), 0);
+  const currencyBalances = activeDepositCurrencyBalances(active);
+  const principalYen = currencyBalances.reduce((sum, balance) => sum + balance.yen, 0);
   const breakdown = depositFxBreakdown();
   const fxSummary = fxLedgerSummary();
   const settledHedge = fxSummary.settledProfit;
@@ -973,6 +1009,7 @@ function renderSummary() {
   document.querySelector("#monthInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(monthGross)}`;
   document.querySelector("#activeDepositCount").textContent = `${active.length} deposits`;
   document.querySelector("#totalPrincipal").textContent = `Total Principal: ${formatYen(principalYen)}`;
+  renderActiveDepositBalances(currencyBalances);
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
 }
