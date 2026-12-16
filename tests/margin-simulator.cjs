@@ -1,0 +1,16 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert'),path=require('path');
+const root=path.resolve(__dirname,'..');
+const script=fs.readFileSync(path.join(root,'index.html'),'utf8').match(/<script src="([^"]+)"/)[1];
+const c=vm.createContext({localStorage:{getItem:()=>null},window:{location:{hash:''}},document:{querySelector:()=>({}),querySelectorAll:()=>[]},crypto:{randomUUID:()=> 'test'},Date,Intl});
+vm.runInContext(fs.readFileSync(path.join(root,script),'utf8').split('els.form.addEventListener("submit"')[0],c);
+const run=s=>vm.runInContext(s,c);
+const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-7,`${actual} != ${expected}`);
+const sample=run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:162,shockRate:175})');near(sample.currentMaintenance,462.962962962963);near(sample.shockedMaintenance,170000/70000*100);assert.equal(sample.shockProfit,-130000);assert.equal(sample.shockedEquity,170000);near(sample.thresholdRate,184.6153846153846);assert.equal(sample.additionalFor200,0);
+const high=run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:162,shockRate:190})');assert.equal(high.additionalFor200,132000);assert.equal(high.shockedEquity,20000);
+const yenStrength=run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:162,shockRate:150})');assert.equal(yenStrength.shockProfit,120000);near(yenStrength.shockedMaintenance,700);
+assert.equal(run('simulateShortMargin({positionUsd:0,equityYen:300000,currentRate:162,shockRate:175})'),null);
+assert.equal(run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:0,shockRate:175})'),null);
+assert.equal(run('simulateShortMargin({positionUsd:10000,equityYen:null,currentRate:162,shockRate:175})'),null);
+const custom=run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:162,shockRate:175,marginPercent:5,closeoutPercent:50})');near(custom.thresholdRate,1920000/10250);near(custom.currentMaintenance,300000/81000*100);
+const depleted=run('simulateShortMargin({positionUsd:10000,equityYen:300000,currentRate:162,shockRate:200})');assert.equal(depleted.shockedEquity,-80000);assert(depleted.shockedMaintenance<0);
+console.log('PASS USDJPY short margin simulation: reference example, rate-dependent margin, 100% threshold, 200% funding, yen strength, custom rates, zero/invalid inputs and negative equity');

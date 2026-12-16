@@ -209,6 +209,7 @@ function handleFxAmountInput(input, saveValue) {
 }
 
 function renderFxLedger() {
+  renderMarginSimulator();
   const aggregate = selectedOwnerId === "all";
   const yearSelect = document.querySelector("#fxYear");
   const storedYears = Object.values(fxLedger.byOwner).flatMap(data => Object.keys(data.realized).map(key => Number(key.slice(0, 4)))).filter(year => Number.isInteger(year) && year >= 2026 && year <= 9999);
@@ -304,6 +305,88 @@ function removeFxCompany(company) {
   Object.values(fxLedger.byOwner).forEach(data => Object.values(data.realized).forEach(values => delete values[company.id]));
   fxLedger.companies = fxLedger.companies.filter(other => other.id !== company.id);
   saveFxLedger(); renderFxLedger();
+}
+
+const MARGIN_SIMULATOR_FIELDS = ["positionUsd", "equityYen", "currentRate", "shockRate", "marginPercent", "closeoutPercent"];
+
+function simulateShortMargin(values) {
+  const { positionUsd: quantity, equityYen: equity, currentRate: current, shockRate: shock, marginPercent = 4, closeoutPercent = 100 } = values;
+  if (![quantity, equity, current, shock, marginPercent, closeoutPercent].every(value => typeof value === "number" && Number.isFinite(value)) || quantity <= 0 || current <= 0 || shock <= 0 || marginPercent <= 0 || marginPercent > 100 || closeoutPercent <= 0) return null;
+  const margin = marginPercent / 100;
+  const required = quantity * current * margin, shockedRequired = quantity * shock * margin;
+  const shockProfit = quantity * (current - shock), shockedEquity = equity + shockProfit;
+  const thresholdRate = (equity + quantity * current) / (quantity * (1 + margin * closeoutPercent / 100));
+  const result = { required, shockedRequired, shockProfit, shockedEquity,
+    currentMaintenance: equity / required * 100, shockedMaintenance: shockedEquity / shockedRequired * 100,
+    thresholdRate: thresholdRate > 0 ? thresholdRate : null,
+    additionalFor200: Math.ceil(Math.max(0, shockedRequired * 2 - shockedEquity)) };
+  return Object.values(result).every(value => value === null || Number.isFinite(value)) ? result : null;
+}
+
+function marginSimulatorInputValues() {
+  return Object.fromEntries(MARGIN_SIMULATOR_FIELDS.map(key => {
+    const input = document.querySelector(`#margin-${key}`), value = input.value.trim() ? parseFxAmount(input.value) : null;
+    const invalid = input.value.trim() && (value === null || (key === "positionUsd" && value < 0) || (["currentRate", "shockRate", "marginPercent", "closeoutPercent"].includes(key) && value <= 0) || (key === "marginPercent" && value > 100));
+    input.setAttribute("aria-invalid", invalid ? "true" : "false");
+    return [key, invalid ? null : value];
+  }));
+}
+
+function renderMarginSimulatorResults() {
+  const values = marginSimulatorInputValues();
+  const result = selectedOwnerId === "all" ? null : simulateShortMargin(values);
+  const put = (id, value, format = formatWholeAmount) => {
+    const el = document.querySelector("#" + id); el.textContent = value === null || value === undefined ? "—" : format(value);
+    el.classList.toggle("negative", value !== null && value !== undefined && value < 0);
+  };
+  const percent = value => new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value) + "%";
+  const rate = value => new Intl.NumberFormat("ja-JP", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + "円";
+  put("marginCurrentMaintenance", result?.currentMaintenance, percent); put("marginShockedMaintenance", result?.shockedMaintenance, percent);
+  put("marginShockProfit", result?.shockProfit); put("marginShockedEquity", result?.shockedEquity);
+  put("marginThresholdRate", result?.thresholdRate, rate); put("marginAdditional", result?.additionalFor200);
+  document.querySelector("#marginThresholdLabel").textContent = `証拠金維持率 ${values.closeoutPercent || 100}% に達するレート`;
+  const maintenance = document.querySelector("#marginShockedMaintenance");
+  maintenance.classList.toggle("margin-caution", !!result && result.shockedMaintenance >= 0 && result.shockedMaintenance < values.closeoutPercent);
+  maintenance.classList.toggle("margin-positive", !!result && result.shockedMaintenance >= 200);
+  const slider = document.querySelector("#marginShockSlider");
+  const validRate = values.currentRate !== null && values.currentRate > 0;
+  slider.disabled = selectedOwnerId === "all" || !validRate;
+  slider.min = String(validRate ? Math.max(0.01, Math.floor(Math.min(values.currentRate - 25, values.shockRate || values.currentRate))) : 100);
+  slider.max = String(validRate ? Math.ceil(Math.max(values.currentRate + 35, values.shockRate || values.currentRate)) : 200);
+  slider.value = String(values.shockRate || values.currentRate || 150);
+  document.querySelector("#marginSliderMin").textContent = slider.min + "円";
+  document.querySelector("#marginSliderMax").textContent = slider.max + "円";
+  const status = document.querySelector("#marginSimulationStatus");
+  status.textContent = selectedOwnerId === "all" ? "保有者を選択して口座ごとに試算してください。" : !result ? "数量・純資産・現在レート・想定レートを入力してください。数量は0より大きい値が必要です。" : result.currentMaintenance <= values.closeoutPercent ? "現在の維持率が設定した判定基準以下です。" : "試算入力はこの端末内に自動保存されます。";
+  status.classList.toggle("negative", !!result && result.currentMaintenance <= values.closeoutPercent);
+}
+
+function renderMarginSimulator() {
+  const aggregate = selectedOwnerId === "all";
+  const saved = aggregate ? {} : fxOwnerData(selectedOwnerId).marginSimulator || {};
+  const rates = [...new Set(foreignDeposits().map(deposit => Number(deposit.fxRate)).filter(rate => rate > 0))];
+  const currentRate = saved.currentRate ?? (rates.length === 1 ? rates[0] : null);
+  const values = { positionUsd: aggregate ? null : Number(fxOwnerData(selectedOwnerId).principalUsd) || 0,
+    equityYen: null, currentRate, shockRate: currentRate, marginPercent: 4, closeoutPercent: 100, ...saved };
+  MARGIN_SIMULATOR_FIELDS.forEach(key => {
+    const input = document.querySelector(`#margin-${key}`); input.value = values[key] ?? ""; input.disabled = aggregate;
+  });
+  renderMarginSimulatorResults();
+}
+
+function saveMarginSimulatorInput() {
+  if (selectedOwnerId === "all") return;
+  const current = document.querySelector("#margin-currentRate"), shock = document.querySelector("#margin-shockRate");
+  if (!shock.value.trim() && current.value.trim() && parseFxAmount(current.value) > 0) shock.value = current.value;
+  const values = marginSimulatorInputValues();
+  const saved = { ...(fxOwnerData(selectedOwnerId, true).marginSimulator || {}) };
+  MARGIN_SIMULATOR_FIELDS.forEach(key => {
+    const input = document.querySelector("#margin-" + key);
+    if (input.getAttribute("aria-invalid") === "true") return;
+    if (values[key] === null) delete saved[key]; else saved[key] = values[key];
+  });
+  fxOwnerData(selectedOwnerId, true).marginSimulator = saved;
+  saveFxLedger(); renderMarginSimulatorResults();
 }
 
 function loadSavingsLedger() {
@@ -2147,6 +2230,12 @@ function validateFullBackup(backup) {
         if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || Number(month.slice(0, 4)) < 2026 || !record(cells)) invalid();
         Object.entries(cells).forEach(([id, amount]) => { if (!ids.has(id) || !finite(amount)) invalid(); });
       });
+      if (key === FX_LEDGER_STORAGE_KEY && value.marginSimulator !== undefined) {
+        if (!record(value.marginSimulator)) invalid();
+        Object.entries(value.marginSimulator).forEach(([field, amount]) => {
+          if (!MARGIN_SIMULATOR_FIELDS.includes(field) || !finite(amount) || (field === "positionUsd" && amount < 0) || (["currentRate", "shockRate", "marginPercent", "closeoutPercent"].includes(field) && amount <= 0) || (field === "marginPercent" && amount > 100)) invalid();
+        });
+      }
       if (key === FX_LEDGER_STORAGE_KEY && value.principalUsd !== undefined && (!finite(value.principalUsd) || value.principalUsd < 0)) invalid();
       if (key === FX_LEDGER_STORAGE_KEY && (!finite(value.legacyRealized) || !finite(value.unrealized) || typeof value.updatedAt !== "string")) invalid();
     });
@@ -2548,3 +2637,12 @@ els.surplusAmount.addEventListener("blur", () => { if (els.surplusAmount.getAttr
 ["startDate", "termMonths"].forEach(id => document.querySelector("#" + id).addEventListener("change", updateMaturityFromTerm));
 
 document.querySelector("#confirmedProfitCurrency").addEventListener("change", () => renderConfirmedProfitChart());
+
+MARGIN_SIMULATOR_FIELDS.forEach(key => {
+  const input = document.querySelector("#margin-" + key);
+  input.addEventListener("input", saveMarginSimulatorInput);
+  input.addEventListener("blur", () => { if (input.value.trim() && input.getAttribute("aria-invalid") !== "true") input.value = new Intl.NumberFormat("ja-JP", { maximumFractionDigits: 8 }).format(parseFxAmount(input.value)); });
+});
+document.querySelector("#marginShockSlider").addEventListener("input", event => {
+  document.querySelector("#margin-shockRate").value = event.target.value; saveMarginSimulatorInput();
+});

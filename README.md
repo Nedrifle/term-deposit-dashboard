@@ -172,3 +172,5 @@ Node.jsで `node tests/interest-boundaries.cjs`、`node tests/fx-breakdown.cjs`�
 - Daily Realized Profit & Lossの日別明細の下に、選択月の全期間の損益項目別合計（Monthly Realized Profit & Loss）を表示します。保有者・年月・通貨に連動し、日付をタッチして変更しても月全体の内訳を維持します。
 
 - Deposit Balance Trend / Daily Term Interest (Pre-Tax) / Daily Realized Profit & Lossは「Monthly Trends」に集約しています。共通の年度・月選択と、任意のグラフで選んだ日付が3グラフで連動します。通貨は各グラフで個別に切り替えられ、選択日を保持します。
+
+- FXタブのFX Margin SimulatorはUSDJPYショートの数量・純資産・現在/想定レートから維持率と追加資金を計算します。必要証拠金率4%・判定基準100%を初期値とし変更できます。試算専用の保有者別データをFX台帳内に保存し、実際のポジション・損益を変更せず、全データJSONに含めます。必要証拠金は各レートで再計算するモデルです。

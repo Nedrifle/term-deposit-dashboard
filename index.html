@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>Term Deposit Dashboard</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v56.css" />
+  <link rel="stylesheet" href="style-v69.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v68 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v69 · <a href="./refresh.html" style="color:inherit">画面を更新</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">＋ 定期を登録</button>
   </header>
@@ -310,6 +310,32 @@
     </section>
 
     <section id="fxView" class="app-view" hidden>
+      <section class="panel view-content-panel" id="marginSimulatorPanel">
+        <div class="overview-help-heading"><h2>FX Margin Simulator</h2><button type="button" class="overview-help-button" data-overview-help="help-margin" aria-label="証拠金シミュレーターの説明" aria-haspopup="dialog">?</button></div>
+        <p class="daily-breakdown">USDJPYショートの試算専用です。実際のFX元本・損益は変更しません。</p>
+        <div class="margin-input-grid">
+          <label for="margin-positionUsd">ドル売り数量（USD）<input id="margin-positionUsd" type="text" inputmode="decimal" placeholder="例：10,000" /></label>
+          <label for="margin-equityYen">現在のFX口座純資産（円・評価損益反映後）<input id="margin-equityYen" type="text" inputmode="text" placeholder="例：300,000" /></label>
+          <label for="margin-currentRate">現在のUSDJPYレート<input id="margin-currentRate" type="text" inputmode="decimal" placeholder="例：162" /></label>
+          <label for="margin-shockRate">想定する変動後のレート<input id="margin-shockRate" type="text" inputmode="decimal" placeholder="例：175" /></label>
+        </div>
+        <input id="marginShockSlider" class="margin-slider" type="range" min="100" max="200" step="0.01" aria-label="想定する変動後のUSDJPYレート" />
+        <div class="margin-slider-labels"><span id="marginSliderMin"></span><span>想定レートを調整</span><span id="marginSliderMax"></span></div>
+        <details class="monthly-yield-note"><summary>計算条件</summary><div class="margin-input-grid">
+          <label for="margin-marginPercent">必要証拠金率（%）<input id="margin-marginPercent" type="text" inputmode="decimal" value="4" /></label>
+          <label for="margin-closeoutPercent">判定基準の維持率（%）<input id="margin-closeoutPercent" type="text" inputmode="decimal" value="100" /></label>
+        </div></details>
+        <div class="margin-result-grid" aria-live="polite">
+          <div><span>現在の証拠金維持率</span><strong id="marginCurrentMaintenance">—</strong></div>
+          <div><span>変動後の証拠金維持率</span><strong id="marginShockedMaintenance">—</strong></div>
+          <div><span>変動によるFX損益</span><strong id="marginShockProfit">—</strong></div>
+          <div><span>変動後の口座純資産</span><strong id="marginShockedEquity">—</strong></div>
+          <div class="margin-threshold"><span id="marginThresholdLabel">証拠金維持率100%に達するレート</span><strong id="marginThresholdRate">—</strong></div>
+          <div class="margin-threshold"><span>想定レートで維持率200%に必要な追加資金</span><strong id="marginAdditional">—</strong></div>
+        </div>
+        <p id="marginSimulationStatus" class="daily-breakdown" role="status"></p>
+      </section>
+
       <section class="panel view-content-panel">
         <div class="panel-heading">
           <div><p class="view-eyebrow">FX</p><h2>FX Profit & Loss</h2></div>
@@ -538,6 +564,7 @@
 <dialog id="help-balance" class="overview-help-dialog" aria-labelledby="help-balance-title"><div class="panel-heading"><h2 id="help-balance-title">Deposit Balance Trend</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">月平均線は、選択月の全日（残高0の日も含む）の合計残高を月の日数で割った値です。選択した年度・月の1日から月末までの運用中の定期預金元本を、登録金利（税引前年利）別に積み上げています。預入日を含み、満期日から残高に含めません。利息・普通預金・余剰資金・FX元本は含めません。過去月も外貨は登録済みの現在レートを期間中固定して円換算し、再預入は自動計上しません。</p><p class="daily-breakdown">グラフは横にスクロールできます。共通の年度・月選択は3つのグラフに適用します。どのグラフでも棒をタッチすると3つすべての選択日が連動します。グラフの棒をタッチすると金利ごとの残高を確認でき、選択した日の棒を強調します。画面外の場合は横にスクロールして表示します。</p></div></dialog>
 <dialog id="help-daily" class="overview-help-dialog" aria-labelledby="help-daily-title"><div class="panel-heading"><h2 id="help-daily-title">Daily Term Interest (Pre-Tax)</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">日別平均利回りは、その日の運用元本で登録年利を加重平均した税引前年率です。月平均利回りは日々の元本残高で加重平均し、元本0の日は算定対象外です。利回りは右側の％軸、利息は左側の金額軸です。合計表示の外貨元本は利息と同じ預入時レートで円換算します。月平均利息線は、選択月の全日（利息0の日も含む）の税引前日次利息を月の日数で割った値です。当月・未来月も登録済み預金による月末までの予定額を含みます。選択した年度・月の1日から月末まで、税引前の定期預金利息を登録金利別に積み上げています。JPYは円、USDはUSD、合計は預入時レートで円換算します。預入日を含み、満期日は含めません。普通預金利息・余剰資金は含めません。グラフは横にスクロールでき、棒のタッチで日付を選択・強調します。左右キーでも選択できます。利息は集計後、小数点以下を表示時に切り捨てます。内訳も各項目で切り捨てるため、表示額の合計と差が生じる場合があります。</p></div></dialog>
 <dialog id="help-confirmed" class="overview-help-dialog" aria-labelledby="help-confirmed-title"><div class="panel-heading"><h2 id="help-confirmed-title">Daily Realized Profit & Loss</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p>定期預金利息は税引後の日次利息、普通預金利息とFX確定損益は登録月の月末日に計上します。預金の確定為替損益は円転レートが入力された預金について満期日に計上します。評価損益・FX未実現損益・年月未分類の引き継ぎ額は含めません。</p><p>全額円表示です。JPYでは円預金と普通預金利息、USDではUSD定期預金とFX確定損益を集計します。外貨利息・運用元本は預入時レートで円換算します。普通預金利息は円で登録されるためJPY・合計に含めます。</p><p>紫の折れ線は選択月の1日から選択日までの累計利益で、右側の金額軸で表示します。普通預金利息を含む全4種類の損益を合算し、損失がある日は累計が減ります。月を切り替えると累計は月初から再計算します。</p><p>日別明細の下にあるMonthly Realized Profit &amp; Lossは、選択した月の1日〜月末の全損益を項目別に合計したものです。グラフで選択した日にかかわらず、月全体の集計を表示します。月平均損益は全日分の合計損益÷月の日数です。未来日も登録データから予定額を計算します。金額は表示時に整数へ切り捨てます。</p></div></dialog>
-  <script src="app-v68.js"></script>
+<dialog id="help-margin" class="overview-help-dialog" aria-labelledby="help-margin-title"><div class="panel-heading"><h2 id="help-margin-title">FX Margin Simulator</h2><form method="dialog"><button class="icon-button" aria-label="説明を閉じる">×</button></form></div><div class="overview-help-content"><p>数量は概要のFX元本を初期値として表示します。純資産は現在の評価損益を反映したFX口座の金額を入力してください。外貨預金の評価額は加えません。試算は保有者別に自動保存し、全データJSONにも含めます。複数口座を合算せず、口座ごとに試算してください。</p><p>必要証拠金＝ドル数量×レート×証拠金率。維持率＝口座純資産÷必要証拠金×100。変動損益＝ドル数量×（現在レート−想定レート）。変動後純資産＝現在純資産＋変動損益。基準レート＝（現在純資産＋数量×現在レート）÷［数量×（1＋証拠金率×判定基準）］。率は小数に換算します。</p><p>初期の必要証拠金率は4%、判定基準は100%です。FX会社のルールに合わせて計算条件を変更してください。必要証拠金を想定レートで再計算する簡易モデルのため、固定証拠金・注文証拠金・スプレッド・スワップ・手数料・実際の強制決済処理は考慮しません。追加資金は200%に必要な不足額を1円単位で切り上げます。金額と基準レートは概算表示です。</p><p><a href="https://www.ffaj.or.jp/regulation/customers/" target="_blank" rel="noopener noreferrer">金融先物取引業協会：個人向けFXの証拠金規制</a></p></div></dialog>
+  <script src="app-v69.js"></script>
 </body>
 </html>
