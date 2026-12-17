@@ -192,3 +192,8 @@ dialog form{padding:22px}
 .fx-signed-input>button{flex:none;min-width:30px;padding:4px 7px}
 .fx-signed-input>input:disabled+button{display:none}
 .fx-ledger-table .fx-signed-input>input{min-width:0}
+
+#dashboardView>.overview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.deposits-overview{margin:0 0 10px}.deposits-overview h2{margin:0 0 12px;font-size:19px}.deposits-overview h3{margin:0;font-size:15px}.deposits-overview-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}.deposits-overview-grid>.summary-card{min-width:0}
+@media(max-width:680px){.deposits-overview-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#dashboardView>.overview-summary{grid-template-columns:1fr}}
