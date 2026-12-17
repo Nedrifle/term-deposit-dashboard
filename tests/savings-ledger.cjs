@@ -13,6 +13,8 @@ assert.equal(run("savingsInterestOn(new Date(2026,0,30))"),0);
 assert.equal(run("savingsInterestOn(new Date(2026,0,31))"),300);
 assert.equal(run("totalInterestOn(new Date(2026,0,31))"),300);
 assert.equal(run("totalInterestOn(new Date(2026,0,31),false)"),0);
+assert.equal(run("totalInterestOn(new Date(2026,0,31),true,false)"),0);
+assert.equal(run("cumulativeInterest(new Date(2026,0,1),new Date(2026,0,31),true,false)"),0);
 assert.equal(run("cumulativeInterest(new Date(2026,0,1),new Date(2026,1,28))"),290);
 const yieldBefore=run('JSON.stringify(monthlyOperatingYieldRows(new Date(2026,2,1),2026))');
 run("selectedOwnerId='family';storeSavingsCell('2026-01','a',50);selectedOwnerId='all'");

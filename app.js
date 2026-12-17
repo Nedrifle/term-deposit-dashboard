@@ -855,14 +855,14 @@ function dailyInterestFor(deposit, date, net = true) {
   return native * interestConversionRate(deposit);
 }
 
-function totalInterestOn(date, net = true) {
-  return visibleDeposits().reduce((sum, d) => sum + dailyInterestFor(d, date, net), 0) + (net ? savingsInterestOn(date) : 0);
+function totalInterestOn(date, net = true, includeSavings = true) {
+  return visibleDeposits().reduce((sum, d) => sum + dailyInterestFor(d, date, net), 0) + (net && includeSavings ? savingsInterestOn(date) : 0);
 }
 
-function cumulativeInterest(from, to, net = true) {
+function cumulativeInterest(from, to, net = true, includeSavings = true) {
   let total = 0;
   for (let d = dateAtMidnight(from); d <= dateAtMidnight(to); d = addDays(d, 1)) {
-    total += totalInterestOn(d, net);
+    total += totalInterestOn(d, net, includeSavings);
   }
   return total;
 }
@@ -993,9 +993,9 @@ function renderSummary() {
   renderFxHedgeRatio();
   const today = dateAtMidnight(new Date());
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-  const todayNet = totalInterestOn(today, true);
+  const todayNet = totalInterestOn(today, true, false);
   const todayGross = totalInterestOn(today, false);
-  const monthNet = cumulativeInterest(monthStart, today, true);
+  const monthNet = cumulativeInterest(monthStart, today, true, false);
   const monthGross = cumulativeInterest(monthStart, today, false);
   const active = visibleDeposits().filter(d => isActiveOn(d, today));
   const currencyBalances = activeDepositCurrencyBalances(active);
@@ -1044,9 +1044,9 @@ function renderSummary() {
     : "";
   document.querySelector("#fxRateStatus").textContent = `${activeStatus}${maturedStatus}`;
   document.querySelector("#todayInterest").textContent = formatYen(todayNet);
-  document.querySelector("#todayInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(todayGross)}`;
+  document.querySelector("#todayInterestGross").textContent = `(Pre-tax ${formatYen(todayGross)})`;
   document.querySelector("#monthInterest").textContent = formatYen(monthNet);
-  document.querySelector("#monthInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(monthGross)}`;
+  document.querySelector("#monthInterestGross").textContent = `(Pre-tax ${formatYen(monthGross)})`;
   renderActiveDepositBalances(currencyBalances, active.length, principalYen);
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
