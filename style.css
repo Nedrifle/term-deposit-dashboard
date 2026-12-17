@@ -186,3 +186,9 @@ dialog form{padding:22px}
 #dashboardView>.fx-toolbar .fx-overview-fields{grid-template-columns:minmax(0,1fr)}
 
 .app-header-actions{display:flex;flex-wrap:wrap;gap:8px}.owner-controls select{min-width:0;flex:1 1 8rem}
+
+.fx-signed-input{display:flex;align-items:center;gap:5px}
+.fx-signed-input>input{flex:1;min-width:0}
+.fx-signed-input>button{flex:none;min-width:30px;padding:4px 7px}
+.fx-signed-input>input:disabled+button{display:none}
+.fx-ledger-table .fx-signed-input>input{min-width:0}

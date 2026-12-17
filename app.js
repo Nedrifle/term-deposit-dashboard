@@ -155,6 +155,31 @@ function saveFxLedger() {
   localStorage.setItem(FX_LEDGER_STORAGE_KEY, JSON.stringify(fxLedger));
 }
 
+// Some mobile decimal keyboards omit the minus key.
+function withFxSignToggle(input) {
+  const group = document.createElement("div");
+  group.className = "fx-signed-input";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "secondary-button";
+  toggle.textContent = "±";
+  toggle.setAttribute("aria-label", "Toggle positive or negative");
+  toggle.addEventListener("pointerdown", event => {
+    if (document.activeElement === input) event.preventDefault();
+  });
+  toggle.addEventListener("click", () => {
+    if (input.disabled || input.readOnly) return;
+    const value = input.value.trim().replace(/[−–]/g, "-");
+    input.value = value.startsWith("-") ? value.slice(1) : "-" + value.replace(/^\+/, "");
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  input.before(group);
+  group.append(input, toggle);
+  return group;
+}
+
 function parseFxAmount(value) {
   const normalized = value.normalize("NFKC").replace(/[−–]/g, "-").replace(/,/g, "").trim();
   if (!normalized) return 0;
@@ -260,12 +285,13 @@ function renderFxLedger() {
       if (aggregate) {
         td.textContent = formatYen(fxCellValue(key, company.id));
       } else {
-        const input = document.createElement("input"); input.type = "text"; input.inputMode = "text"; input.spellcheck = false; input.autocapitalize = "off";
+        const input = document.createElement("input"); input.type = "text"; input.inputMode = "decimal"; input.spellcheck = false; input.autocapitalize = "off";
         input.value = fxOwnerData(selectedOwnerId).realized[key]?.[company.id] ?? "";
         input.placeholder = "0";
         input.setAttribute("aria-label", `${fxYear}-${String(month).padStart(2, "0")} ${company.name}: realized P&L (JPY)`);
         input.addEventListener("input", () => handleFxAmountInput(input, value => storeFxCell(key, company.id, value)));
         td.appendChild(input);
+        withFxSignToggle(input);
       }
       row.appendChild(td);
     });
@@ -2688,3 +2714,5 @@ MARGIN_SIMULATOR_FIELDS.forEach(key => {
 document.querySelector("#marginShockSlider").addEventListener("input", event => {
   document.querySelector("#margin-shockRate").value = event.target.value; saveMarginSimulatorInput();
 });
+
+["fxUnsettledProfit", "fxSettledProfit", "margin-equityYen"].forEach(id => withFxSignToggle(document.getElementById(id)));
