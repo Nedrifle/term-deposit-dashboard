@@ -954,7 +954,8 @@ function activeDepositCurrencyBalances(active) {
   for (const deposit of active) {
     const { currency } = deposit;
     const principal = Number(deposit.principal);
-    const balance = balances.get(currency) || { currency, principal: 0, yen: 0, initialYen: 0 };
+    const balance = balances.get(currency) || { currency, principal: 0, yen: 0, initialYen: 0, count: 0 };
+    balance.count++;
     balance.principal += principal;
     balance.yen += convertToYen(principal, deposit);
     balance.initialYen += convertToInitialYen(principal, deposit);
@@ -964,17 +965,20 @@ function activeDepositCurrencyBalances(active) {
     Number(b.currency === "JPY") - Number(a.currency === "JPY") || a.currency.localeCompare(b.currency));
 }
 
-function renderActiveDepositBalances(balances) {
+function renderActiveDepositBalances(balances, count, totalYen) {
   const list = document.querySelector("#activeCurrencyBalances");
   const rates = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const amounts = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-  list.replaceChildren(...balances.map(({ currency, principal, yen, initialYen }) => {
+  list.replaceChildren(...[{ currency: "Total", count, yen: totalYen }, ...balances].map(({ currency, principal, yen, initialYen, count }) => {
     const row = document.createElement("div");
     const label = document.createElement("dt");
     const balance = document.createElement("dd");
     label.textContent = currency;
+    const countText = document.createElement("span");
+    countText.textContent = count + (count === 1 ? " deposit" : " deposits");
+    label.append(countText);
     balance.textContent = formatYen(yen);
-    if (currency !== "JPY") {
+    if (principal !== undefined && currency !== "JPY") {
       const detail = document.createElement("small");
       const averageRate = principal > 0 ? rates.format(initialYen / principal) + " JPY/" + currency : "—";
       detail.textContent = "(" + amounts.format(principal) + " " + currency + " · Avg. initial rate: " + averageRate + ")";
@@ -1043,9 +1047,7 @@ function renderSummary() {
   document.querySelector("#todayInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(todayGross)}`;
   document.querySelector("#monthInterest").textContent = formatYen(monthNet);
   document.querySelector("#monthInterestGross").textContent = `Pre-Tax (Term Only): ${formatYen(monthGross)}`;
-  document.querySelector("#activeDepositCount").textContent = `${active.length} deposits`;
-  document.querySelector("#totalPrincipal").textContent = `Total Principal: ${formatYen(principalYen)}`;
-  renderActiveDepositBalances(currencyBalances);
+  renderActiveDepositBalances(currencyBalances, active.length, principalYen);
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
 }
