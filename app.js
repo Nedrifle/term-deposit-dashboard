@@ -1285,7 +1285,7 @@ function renderDepositBalanceForecast() {
   });
   const averageY = top + height * (1 - monthlyAverage / max);
   add("line", { id: "depositBalanceAverageLine", x1: left, x2: left + width, y1: averageY, y2: averageY, stroke: "#344054", "stroke-width": 2, "stroke-dasharray": "7 4", "pointer-events": "none", "data-average": monthlyAverage });
-  add("text", { x: left + width - 6, y: Math.max(top + 14, averageY - 6), "text-anchor": "end", fill: "#344054", "font-size": 13, "font-weight": 700, stroke: "white", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" }, "Monthly Avg " + formatWholeAmount(monthlyAverage));
+  add("text", { x: left + 6, y: Math.max(top + 14, averageY - 6), "text-anchor": "start", fill: "#344054", "font-size": 13, "font-weight": 700, stroke: "white", "stroke-width": 3, "paint-order": "stroke", "pointer-events": "none" }, "Monthly Avg " + formatWholeAmount(monthlyAverage));
   document.querySelector("#depositBalanceAverage").textContent = "Monthly Average Balance: " + formatWholeAmount(monthlyAverage);
   if (!model.rates.length) add("text", { x: 530, y: 130, "text-anchor": "middle", fill: "#667085", "font-size": 16 }, "No term deposits in this period.");
   model.rates.forEach((rate, index) => {
