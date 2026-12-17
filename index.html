@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>Term Deposit Dashboard</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v76.css" />
+  <link rel="stylesheet" href="style-v77.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v76 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v77 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
   </header>
@@ -64,6 +64,33 @@
       <div>
         <div class="overview-help-heading"><h2>Foreign Exchange</h2><button type="button" class="overview-help-button" data-overview-help="help-fx" aria-label="Foreign Exchange Help" aria-haspopup="dialog">?</button></div>
       </div>
+      <div>
+        <div class="hedge-ratio-result">
+          <div id="hedgeRatioPie" class="hedge-ratio-pie" aria-hidden="true"></div>
+          <div>
+            <span>Hedge Ratio</span>
+            <strong id="fxHedgeRatio">—</strong>
+            <div id="hedgeRatioLegend" class="hedge-ratio-legend" hidden>
+              <span>Hedged</span><span>Unhedged</span>
+            </div>
+            <p id="hedgeRatioNote" class="daily-breakdown" hidden></p>
+          </div>
+        </div>
+        <p class="daily-breakdown">USD Deposit Principal: <span id="hedgeDepositPrincipal">0 USD</span></p>
+      </div>
+      <article class="summary-card fx-featured">
+        <div class="overview-help-heading"><span>FX Profit &amp; Loss</span><button type="button" class="overview-help-button" data-overview-help="help-fx-profit" aria-label="FX Profit &amp; Loss Help" aria-haspopup="dialog">?</button></div>
+        <div class="fx-profit-lines">
+          <div class="fx-profit-line"><span>Unrealized P&amp;L — Deposits</span><strong id="unrealizedDepositFx">¥0</strong></div>
+          <div class="fx-profit-line"><span>Unrealized P&amp;L — Hedge</span><strong id="unsettledHedgeFx">¥0</strong></div>
+          <div class="fx-profit-line subtotal"><span>Subtotal</span><strong id="unrealizedFxSubtotal">¥0</strong></div>
+          <div class="fx-profit-line"><span>Realized P&amp;L — Deposits</span><strong id="realizedDepositFx">¥0</strong></div>
+          <div class="fx-profit-line"><span>Realized P&amp;L — Hedge</span><strong id="settledHedgeFx">¥0</strong></div>
+          <div class="fx-profit-line total"><span>Total</span><strong id="fxGainLoss">¥0</strong></div>
+        </div>
+
+        <small id="fxRateStatus">No Foreign-Currency Deposits</small>
+      </article>
       <div class="fx-related-fields fx-overview-fields">
         <div class="fx-rate-entry">
           <label for="manualUsdRate">Current USDJPY Rate (JPY per USD)</label>
@@ -81,33 +108,8 @@
           <label for="fxPrincipalUsd" style="margin-top:14px">FX Position (USDJPY Short, USD)</label>
           <input id="fxPrincipalUsd" type="text" inputmode="decimal" spellcheck="false" placeholder="e.g. 100000" />
           <p id="fxPrincipalSaveStatus" class="daily-breakdown" role="status" aria-live="polite"></p>
-          <div class="hedge-ratio-result">
-            <div id="hedgeRatioPie" class="hedge-ratio-pie" aria-hidden="true"></div>
-            <div>
-              <span>Hedge Ratio</span>
-              <strong id="fxHedgeRatio">—</strong>
-              <div id="hedgeRatioLegend" class="hedge-ratio-legend" hidden>
-                <span>Hedged</span><span>Unhedged</span>
-              </div>
-              <p id="hedgeRatioNote" class="daily-breakdown" hidden></p>
-            </div>
-          </div>
-          <p class="daily-breakdown">USD Deposit Principal: <span id="hedgeDepositPrincipal">0 USD</span></p>
         </div>
       </div>
-      <article class="summary-card fx-featured">
-        <div class="overview-help-heading"><span>FX Profit &amp; Loss</span><button type="button" class="overview-help-button" data-overview-help="help-fx-profit" aria-label="FX Profit &amp; Loss Help" aria-haspopup="dialog">?</button></div>
-        <div class="fx-profit-lines">
-          <div class="fx-profit-line"><span>Unrealized P&amp;L — Deposits</span><strong id="unrealizedDepositFx">¥0</strong></div>
-          <div class="fx-profit-line"><span>Unrealized P&amp;L — Hedge</span><strong id="unsettledHedgeFx">¥0</strong></div>
-          <div class="fx-profit-line subtotal"><span>Subtotal</span><strong id="unrealizedFxSubtotal">¥0</strong></div>
-          <div class="fx-profit-line"><span>Realized P&amp;L — Deposits</span><strong id="realizedDepositFx">¥0</strong></div>
-          <div class="fx-profit-line"><span>Realized P&amp;L — Hedge</span><strong id="settledHedgeFx">¥0</strong></div>
-          <div class="fx-profit-line total"><span>Total</span><strong id="fxGainLoss">¥0</strong></div>
-        </div>
-
-        <small id="fxRateStatus">No Foreign-Currency Deposits</small>
-      </article>
     </section>
 
     <section class="panel">

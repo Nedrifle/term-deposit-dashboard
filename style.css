@@ -182,3 +182,5 @@ dialog form{padding:22px}
 .hedge-ratio-result .hedge-ratio-legend span{font-size:11px}
 .hedge-ratio-legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;background:#2563eb}
 .hedge-ratio-legend span+span::before{background:#cbd5e1}
+
+#dashboardView>.fx-toolbar .fx-overview-fields{grid-template-columns:minmax(0,1fr)}
