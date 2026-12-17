@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>Term Deposit Dashboard</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v81.css" />
+  <link rel="stylesheet" href="style-v82.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v81 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v82 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <div class="app-header-actions">
       <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
@@ -42,17 +42,20 @@
     </section>
 
     <section id="dashboardView" class="app-view">
-    <section class="summary-grid overview-summary" aria-label="Interest summary">
-      <article class="summary-card featured">
-        <span>Today's Interest</span>
-        <strong id="todayInterest">¥0</strong>
-        <small id="todayInterestGross">Pre-Tax (Term Deposits Only): ¥0</small>
-      </article>
-      <article class="summary-card">
-        <span>Month-to-Date Interest</span>
-        <strong id="monthInterest">¥0</strong>
-        <small id="monthInterestGross">Pre-Tax (Term Deposits Only): ¥0</small>
-      </article>
+    <section class="panel interest-overview" aria-labelledby="interestOverviewTitle">
+      <h2 id="interestOverviewTitle">Interest</h2>
+      <div class="summary-grid overview-summary">
+        <article class="summary-card featured">
+          <h3>Today's Interest</h3>
+          <strong id="todayInterest">¥0</strong>
+          <small id="todayInterestGross">Pre-Tax (Term Deposits Only): ¥0</small>
+        </article>
+        <article class="summary-card">
+          <h3>Month-to-Date Interest</h3>
+          <strong id="monthInterest">¥0</strong>
+          <small id="monthInterestGross">Pre-Tax (Term Deposits Only): ¥0</small>
+        </article>
+      </div>
     </section>
 
     <section class="panel deposits-overview" aria-labelledby="depositsOverviewTitle">
