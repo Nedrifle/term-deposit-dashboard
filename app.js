@@ -1456,11 +1456,11 @@ function renderChart() {
 function renderYieldChart() {
   const canvas = els.yieldChart;
   const ctx = canvas.getContext("2d");
-  const cssWidth = Math.max(320, canvas.parentElement.clientWidth);
+  const cssWidth = canvas.parentElement.clientWidth || 320;
   const ratio = window.devicePixelRatio || 1;
   const width = cssWidth;
-  const height = 260;
-  const padding = { left: 66, right: 24, top: 24, bottom: 54 };
+  const height = width < 360 ? 230 : 260;
+  const padding = { left: width < 360 ? 48 : 66, right: width < 360 ? 12 : 24, top: 24, bottom: 48 };
   const plotW = width - padding.left - padding.right;
   const plotH = height - padding.top - padding.bottom;
   const today = dateAtMidnight(new Date());
