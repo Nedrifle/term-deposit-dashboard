@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v73 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v74 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
   </header>
@@ -303,9 +303,9 @@
           <div><span>Interest Total — All Years</span><strong id="savingsRegisteredTotal">¥0</strong></div>
         </div>
         <div class="toolbar"><label for="savingsYear">Year</label><select id="savingsYear"></select></div>
-        <p class="daily-breakdown">Interest is recognized at the end of the registered month and included in Overview, cumulative P&amp;L, and monthly interest. Future entries are forecasts. Savings balances and pre-tax amounts are not recorded, so savings interest is excluded from pre-tax views and operating returns. Scroll the table horizontally or vertically.</p>
+        <p class="daily-breakdown">Interest is recognized at the end of the registered month and included in Overview, cumulative P&amp;L, and monthly interest. Future entries are forecasts. Savings balances and pre-tax amounts are not recorded, so savings interest is excluded from pre-tax views and operating returns. Scroll sideways to see more banks.</p>
         <p id="savingsBankEmpty" class="empty-message">Select an owner and add a bank to enter interest by month and bank.</p>
-        <div class="fx-ledger-scroll" role="region" aria-label="Monthly Savings Interest by Bank" tabindex="0">
+        <div class="fx-ledger-scroll fx-ledger-compact" role="region" aria-label="Monthly Savings Interest by Bank" tabindex="0">
           <table class="fx-ledger-table">
             <caption class="visually-hidden">Monthly Savings Interest by Bank (After-Tax, JPY)</caption>
             <thead id="savingsLedgerHead"></thead><tbody id="savingsLedgerBody"></tbody><tfoot id="savingsLedgerFoot"></tfoot>
