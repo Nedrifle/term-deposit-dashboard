@@ -113,6 +113,16 @@ function fxHedgeRatio(date = new Date()) {
 function renderFxHedgeRatio() {
   const result = fxHedgeRatio();
   document.querySelector("#fxHedgeRatio").textContent = result.ratio === null ? "—" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(result.ratio)}%`;
+  const pie = document.querySelector("#hedgeRatioPie");
+  const legend = document.querySelector("#hedgeRatioLegend");
+  const note = document.querySelector("#hedgeRatioNote");
+  const hasDeposits = result.ratio !== null;
+  pie.hidden = !hasDeposits;
+  legend.hidden = !hasDeposits;
+  pie.style.setProperty("--hedged-share", Math.max(0, Math.min(100, result.ratio ?? 0)) + "%");
+  note.textContent = !hasDeposits ? "No active USD deposits." :
+    result.ratio > 100 ? "Overhedged: the FX position exceeds USD deposit principal." : "";
+  note.hidden = !note.textContent;
   document.querySelector("#hedgeDepositPrincipal").textContent = `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(result.depositPrincipal)} USD`;
 }
 
