@@ -12,7 +12,7 @@
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v86 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v87 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <div class="app-header-actions">
       <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
@@ -166,6 +166,63 @@
     </section>
 
     <section id="detailsView" class="app-view" hidden>
+    <section class="panel" id="monthlyTrends" aria-labelledby="monthlyTrendsTitle">
+      <div class="panel-heading"><h2 id="monthlyTrendsTitle">Monthly Trends</h2><div class="toolbar"><label for="historyYear">Year</label><select id="historyYear"></select><label for="historyMonth">Month</label><select id="historyMonth"></select></div></div>
+    <section class="panel">
+      <div class="panel-heading"><div class="overview-help-heading"><h2>Daily Realized Profit & Loss</h2><button type="button" class="overview-help-button" data-overview-help="help-confirmed" aria-label="Daily Realized P&amp;L Help" aria-haspopup="dialog">?</button></div>
+        <div class="toolbar"><label for="confirmedProfitCurrency">Currency</label><select id="confirmedProfitCurrency"><option value="all">Total (JPY)</option><option value="JPY">JPY</option><option value="USD">USD (JPY Equivalent)</option></select></div>
+      </div>
+      <div class="chart-shell"><canvas id="confirmedProfitChart" width="1000" height="330" aria-label="Daily Realized Profit &amp; Loss Chart"></canvas></div>
+      <div id="confirmedProfitLegend" class="balance-legend"></div>
+      <p id="confirmedProfitAverage" class="daily-breakdown"></p>
+      <p class="daily-breakdown">Tap the chart to select a date</p>
+      <select id="confirmedProfitDate" hidden aria-label="Selected Realized P&amp;L Date"></select>
+      <div id="confirmedProfitDetail" class="daily-breakdown" aria-live="polite"></div>
+      <div id="confirmedProfitMonthlyDetail" class="monthly-profit daily-breakdown" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading"><div class="overview-help-heading"><h2>Deposit Balance Trend</h2><button type="button" class="overview-help-button" data-overview-help="help-balance" aria-label="Deposit Balance Help" aria-haspopup="dialog">?</button></div></div>
+
+      <div class="balance-chart-scroll"><svg id="depositBalanceChart" viewBox="0 0 1000 300" role="img" aria-label="Deposit Balance Trend by Interest Rate"></svg></div>
+
+      <div id="depositBalanceLegend" class="balance-legend"></div>
+      <p id="depositBalanceAverage" class="daily-breakdown"></p>
+      <p id="depositBalanceSummary" class="daily-breakdown"></p>
+      <p class="daily-breakdown">Tap the chart to select a date</p>
+      <select id="depositBalanceDate" hidden aria-label="Selected Deposit Balance Date"></select>
+      <div id="depositBalanceDetail" class="daily-breakdown" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <div class="overview-help-heading"><h2>Daily Term Interest (Pre-Tax)</h2><button type="button" class="overview-help-button" data-overview-help="help-daily" aria-label="Daily Term Interest Help" aria-haspopup="dialog">?</button></div>
+        </div>
+        <div class="toolbar">
+          <label>
+            Currency
+            <select id="dailyInterestCurrency">
+              <option value="all">Total (JPY)</option>
+              <option value="JPY">JPY</option>
+              <option value="USD">USD</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="chart-shell">
+        <canvas id="interestChart" width="1000" height="280" aria-label="Daily Pre-Tax Term Interest by Rate"></canvas>
+      </div>
+
+      <div id="dailyInterestLegend" class="balance-legend"></div>
+      <p id="dailyInterestAverage" class="daily-breakdown"></p>
+      <p id="dailyYieldAverage" class="daily-breakdown"></p>
+      <p class="daily-breakdown">Tap the chart to select a date</p>
+      <select id="dailyInterestDate" hidden aria-label="Selected Daily Interest Date"></select>
+      <div id="dailyBreakdown" class="daily-breakdown"></div>
+    </section>
+    </section>
+
     <section class="panel">
       <div class="panel-heading">
         <div>
@@ -232,62 +289,6 @@
           </table>
         </div>
       </div>
-    </section>
-
-    <section class="panel" id="monthlyTrends" aria-labelledby="monthlyTrendsTitle">
-      <div class="panel-heading"><h2 id="monthlyTrendsTitle">Monthly Trends</h2><div class="toolbar"><label for="historyYear">Year</label><select id="historyYear"></select><label for="historyMonth">Month</label><select id="historyMonth"></select></div></div>
-    <section class="panel">
-      <div class="panel-heading"><div class="overview-help-heading"><h2>Deposit Balance Trend</h2><button type="button" class="overview-help-button" data-overview-help="help-balance" aria-label="Deposit Balance Help" aria-haspopup="dialog">?</button></div></div>
-
-      <div class="balance-chart-scroll"><svg id="depositBalanceChart" viewBox="0 0 1000 300" role="img" aria-label="Deposit Balance Trend by Interest Rate"></svg></div>
-
-      <div id="depositBalanceLegend" class="balance-legend"></div>
-      <p id="depositBalanceAverage" class="daily-breakdown"></p>
-      <p id="depositBalanceSummary" class="daily-breakdown"></p>
-      <p class="daily-breakdown">Tap the chart to select a date</p>
-      <select id="depositBalanceDate" hidden aria-label="Selected Deposit Balance Date"></select>
-      <div id="depositBalanceDetail" class="daily-breakdown" aria-live="polite"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-heading">
-        <div>
-          <div class="overview-help-heading"><h2>Daily Term Interest (Pre-Tax)</h2><button type="button" class="overview-help-button" data-overview-help="help-daily" aria-label="Daily Term Interest Help" aria-haspopup="dialog">?</button></div>
-        </div>
-        <div class="toolbar">
-          <label>
-            Currency
-            <select id="dailyInterestCurrency">
-              <option value="all">Total (JPY)</option>
-              <option value="JPY">JPY</option>
-              <option value="USD">USD</option>
-            </select>
-          </label>
-        </div>
-      </div>
-      <div class="chart-shell">
-        <canvas id="interestChart" width="1000" height="280" aria-label="Daily Pre-Tax Term Interest by Rate"></canvas>
-      </div>
-
-      <div id="dailyInterestLegend" class="balance-legend"></div>
-      <p id="dailyInterestAverage" class="daily-breakdown"></p>
-      <p id="dailyYieldAverage" class="daily-breakdown"></p>
-      <p class="daily-breakdown">Tap the chart to select a date</p>
-      <select id="dailyInterestDate" hidden aria-label="Selected Daily Interest Date"></select>
-      <div id="dailyBreakdown" class="daily-breakdown"></div>
-    </section>
-    <section class="panel">
-      <div class="panel-heading"><div class="overview-help-heading"><h2>Daily Realized Profit & Loss</h2><button type="button" class="overview-help-button" data-overview-help="help-confirmed" aria-label="Daily Realized P&amp;L Help" aria-haspopup="dialog">?</button></div>
-        <div class="toolbar"><label for="confirmedProfitCurrency">Currency</label><select id="confirmedProfitCurrency"><option value="all">Total (JPY)</option><option value="JPY">JPY</option><option value="USD">USD (JPY Equivalent)</option></select></div>
-      </div>
-      <div class="chart-shell"><canvas id="confirmedProfitChart" width="1000" height="330" aria-label="Daily Realized Profit &amp; Loss Chart"></canvas></div>
-      <div id="confirmedProfitLegend" class="balance-legend"></div>
-      <p id="confirmedProfitAverage" class="daily-breakdown"></p>
-      <p class="daily-breakdown">Tap the chart to select a date</p>
-      <select id="confirmedProfitDate" hidden aria-label="Selected Realized P&amp;L Date"></select>
-      <div id="confirmedProfitDetail" class="daily-breakdown" aria-live="polite"></div>
-      <div id="confirmedProfitMonthlyDetail" class="monthly-profit daily-breakdown" aria-live="polite"></div>
-    </section>
     </section>
     </section>
 
