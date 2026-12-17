@@ -605,7 +605,6 @@ function renderOwnerControls() {
   selector.value = selectedOwnerId;
   formSelector.replaceChildren(...owners.map(o => new Option(o.name, o.id)));
   formSelector.value = owners.some(o => o.id === previous) ? previous : DEFAULT_OWNER_ID;
-  document.querySelector("#ownerScopeLabel").textContent = selectedOwnerId === "all" ? "Showing All Owners" : `Showing deposits for ${ownerName(selectedOwnerId)}.`;
   document.querySelector("#renameOwnerButton").disabled = selectedOwnerId === "all";
   [els.surplusAmount, els.surplusAnnualRate, els.clearSurplus, els.fxSettledProfit, els.fxUnsettledProfit].forEach(el => el.disabled = selectedOwnerId === "all");
 }
