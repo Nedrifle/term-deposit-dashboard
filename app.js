@@ -1517,9 +1517,6 @@ function renderYieldChart() {
       ? "Check the registered deposit details."
       : "No active term deposits.";
     ctx.fillText(emptyText, padding.left + 12, padding.top + plotH / 2);
-    document.querySelector("#yieldBreakdown").textContent = invalidCount
-      ? `${invalidCount} deposits cannot be charted`
-      : "Total Principal: ¥0 | Weighted APR: 0.000%";
     return;
   }
 
@@ -1567,8 +1564,6 @@ function renderYieldChart() {
   ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
   ctx.fillText(`Avg ${averageYield.toFixed(3)}%`, padding.left + 8, Math.max(padding.top + 14, averageY - 7));
 
-  document.querySelector("#yieldBreakdown").textContent =
-    `Total Principal: ${formatYen(totalPrincipal)} | Weighted APR: ${averageYield.toFixed(3)}% | Active: ${active.length}${invalidCount ? ` | Check: ${invalidCount}` : ""}`;
 }
 
 function loadProfitSelection() {
