@@ -919,9 +919,10 @@ function activeDepositCurrencyBalances(active) {
   for (const deposit of active) {
     const { currency } = deposit;
     const principal = Number(deposit.principal);
-    const balance = balances.get(currency) || { currency, principal: 0, yen: 0 };
+    const balance = balances.get(currency) || { currency, principal: 0, yen: 0, initialYen: 0 };
     balance.principal += principal;
     balance.yen += convertToYen(principal, deposit);
+    balance.initialYen += convertToInitialYen(principal, deposit);
     balances.set(currency, balance);
   }
   return [...balances.values()].sort((a, b) =>
@@ -932,7 +933,7 @@ function renderActiveDepositBalances(balances) {
   const list = document.querySelector("#activeCurrencyBalances");
   const rates = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const amounts = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
-  list.replaceChildren(...balances.map(({ currency, principal, yen }) => {
+  list.replaceChildren(...balances.map(({ currency, principal, yen, initialYen }) => {
     const row = document.createElement("div");
     const label = document.createElement("dt");
     const balance = document.createElement("dd");
@@ -940,8 +941,8 @@ function renderActiveDepositBalances(balances) {
     balance.textContent = formatYen(yen);
     if (currency !== "JPY") {
       const detail = document.createElement("small");
-      const averageRate = principal > 0 ? rates.format(yen / principal) + " JPY/" + currency : "—";
-      detail.textContent = "(" + amounts.format(principal) + " " + currency + " · Avg. rate: " + averageRate + ")";
+      const averageRate = principal > 0 ? rates.format(initialYen / principal) + " JPY/" + currency : "—";
+      detail.textContent = "(" + amounts.format(principal) + " " + currency + " · Avg. initial rate: " + averageRate + ")";
       balance.append(detail);
     }
     row.append(label, balance);
