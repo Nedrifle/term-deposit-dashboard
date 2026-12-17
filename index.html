@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>Term Deposit Dashboard</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v72.css" />
+  <link rel="stylesheet" href="style-v73.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v72 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v73 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
   </header>
@@ -357,9 +357,9 @@
         <p class="daily-breakdown">Enter current unrealized P&amp;L under Foreign Exchange in Overview.</p>
         <h3>Realized Profit & Loss</h3>
         <div class="toolbar"><label for="fxYear">Year</label><select id="fxYear"></select></div>
-        <p class="daily-breakdown">Entries start in January 2026. Scroll the table horizontally or vertically. Realized Hedge P&amp;L in Overview includes all registered months, regardless of the year selected here.</p>
+        <p class="daily-breakdown">Entries start in January 2026. Scroll sideways to see more brokers. Realized Hedge P&amp;L in Overview includes all registered months, regardless of the year selected here.</p>
         <p id="fxCompanyEmpty" class="empty-message">Select an owner and add an FX broker to enter realized P&amp;L by month and broker.</p>
-        <div class="fx-ledger-scroll" role="region" aria-label="Monthly Realized FX Profit &amp; Loss by Broker" tabindex="0">
+        <div class="fx-ledger-scroll fx-ledger-compact" role="region" aria-label="Monthly Realized FX Profit &amp; Loss by Broker" tabindex="0">
           <table class="fx-ledger-table">
             <caption class="visually-hidden">Monthly Realized FX Profit & Loss by Broker (JPY)</caption>
             <thead id="fxLedgerHead"></thead><tbody id="fxLedgerBody"></tbody><tfoot id="fxLedgerFoot"></tfoot>

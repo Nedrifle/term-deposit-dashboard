@@ -165,3 +165,9 @@ dialog form{padding:22px}
 .overview-summary{margin-bottom:10px;grid-template-columns:repeat(3,minmax(0,1fr))}#dashboardView>.surplus-panel{margin-top:12px}@media(max-width:800px){.overview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.overview-summary{grid-template-columns:1fr}}
 
 #activeCurrencyBalances{margin:8px 0 0;font-size:12px;font-variant-numeric:tabular-nums}#activeCurrencyBalances:empty{display:none}#activeCurrencyBalances>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;padding:5px 0;border-top:1px solid #e2e8f0}#activeCurrencyBalances dt{font-weight:700}#activeCurrencyBalances dd{margin:0;text-align:right;overflow-wrap:anywhere}#activeCurrencyBalances small{display:block}
+
+/* Keep all twelve FX months in the page's normal vertical flow. */
+.fx-ledger-compact{max-height:none;overflow-x:auto}
+.fx-ledger-compact .fx-ledger-table tbody th,
+.fx-ledger-compact .fx-ledger-table tbody td{padding:2px 7px}
+.fx-ledger-compact .fx-ledger-table tbody input{min-height:30px;padding:3px 7px;line-height:1.25}
