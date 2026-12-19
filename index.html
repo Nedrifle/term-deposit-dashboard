@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#101827" />
   <title>Term Deposit Dashboard</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="stylesheet" href="style-v90.css" />
+  <link rel="stylesheet" href="style-v91.css" />
 </head>
 <body>
   <header class="app-header">
     <div>
       <h1>Term Deposit Dashboard</h1>
-      <small style="display:block;margin-top:5px;color:#d9e4f8">v90 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
+      <small style="display:block;margin-top:5px;color:#d9e4f8">v91 · <a href="./refresh.html" style="color:inherit">Refresh</a></small>
     </div>
     <div class="app-header-actions">
       <button id="addDepositButton" class="primary-button">+ Add Deposit</button>
@@ -170,6 +170,15 @@
       </div>
     </section>
 
+      <section class="panel" aria-labelledby="upcomingMaturitiesTitle">
+        <div class="panel-heading maturities-heading">
+          <h2 id="upcomingMaturitiesTitle">Upcoming Maturities</h2>
+          <span>Next 7 Days</span>
+        </div>
+        <ul id="upcomingMaturitiesList" class="maturities-list" role="list"></ul>
+        <p id="upcomingMaturitiesEmpty" class="daily-breakdown" hidden>No deposits mature in this period.</p>
+        <div class="maturities-footer"><a href="#active" aria-label="View all active deposits">View All →</a></div>
+      </section>
     </section>
 
     <section id="detailsView" class="app-view" hidden>
@@ -594,6 +603,6 @@
 <dialog id="help-daily" class="overview-help-dialog" aria-labelledby="help-daily-title"><div class="panel-heading"><h2 id="help-daily-title">Daily Term Interest (Pre-Tax)</h2><form method="dialog"><button class="icon-button" aria-label="Close Help">×</button></form></div><div class="overview-help-content"><p class="daily-breakdown">Daily average yield is the principal-weighted registered pre-tax annual rate. Monthly average yield weights each day by operating principal; zero-principal days are excluded. Yield uses the right percent axis; interest uses the left amount axis. In Total, foreign principal uses its initial rate, consistent with interest conversion. Monthly average interest includes all days, including zero-interest days. Current and future months include projected amounts through month-end from registered deposits. Bars stack pre-tax term interest by rate. JPY is shown in yen, USD in dollars, and Total in JPY at initial rates. The deposit date is included; maturity is excluded. Savings and surplus interest are excluded. Tap a bar or use arrow keys to choose a date. Amounts are aggregated before truncation; individually truncated breakdowns can differ from the displayed total.</p></div></dialog>
 <dialog id="help-confirmed" class="overview-help-dialog" aria-labelledby="help-confirmed-title"><div class="panel-heading"><h2 id="help-confirmed-title">Daily Realized Profit & Loss</h2><form method="dialog"><button class="icon-button" aria-label="Close Help">×</button></form></div><div class="overview-help-content"><p>Term interest is recognized daily after tax. Savings interest and realized FX ledger P&amp;L are recognized at the registered month-end. Realized deposit FX P&amp;L is recognized at maturity when a JPY conversion rate is available. Unrealized P&amp;L and undated legacy amounts are excluded.</p><p>All values are in JPY. JPY includes JPY deposits and savings interest; USD includes USD term deposits and realized FX ledger P&amp;L. Foreign-currency interest uses the initial rate. Savings interest is registered in JPY and belongs to JPY and Total.</p><p>The purple line shows cumulative profit from the first day of the selected month through the selected date, using the right amount axis. All four categories, including savings interest, are included. Losses reduce the cumulative value. A new month restarts the calculation.</p><p>Monthly Realized Profit &amp; Loss below the daily breakdown sums each category over the entire selected month, regardless of the day selected on the chart. Monthly average P&amp;L is total P&amp;L divided by days in the month. Future amounts are projected from registered data. Displayed amounts are truncated to whole units.</p></div></dialog>
 <dialog id="help-margin" class="overview-help-dialog" aria-labelledby="help-margin-title"><div class="panel-heading"><h2 id="help-margin-title">FX Margin Simulator</h2><form method="dialog"><button class="icon-button" aria-label="Close Help">×</button></form></div><div class="overview-help-content"><p>The Overview FX position is used as the initial short quantity. Enter current FX account equity including current unrealized P&amp;L; do not add foreign-deposit values. Scenarios are saved per owner and included in full JSON backups. Simulate each account separately rather than pooling accounts.</p><p>Required margin = USD quantity × rate × margin rate. Maintenance = account equity / required margin × 100. Scenario P&amp;L = USD quantity × (current rate − scenario rate). Scenario equity = current equity + scenario P&amp;L. Threshold rate = (current equity + quantity × current rate) / [quantity × (1 + margin rate × maintenance threshold)]. Percentages are converted to fractions.</p><p>Defaults are a 4% required margin rate and a 100% maintenance threshold. Change the settings to match your broker. This simplified model recalculates margin at the scenario rate. It excludes fixed margin schedules, order margin, spreads, swaps, fees and actual liquidation processing. Additional funds for 200% maintenance are rounded up to the next yen. Amounts and threshold rates are estimates.</p><p><a href="https://www.ffaj.or.jp/regulation/customers/" target="_blank" rel="noopener noreferrer">FFAJ: Margin Requirements for Retail FX</a></p></div></dialog>
-  <script src="app-v90.js"></script>
+  <script src="app-v91.js"></script>
 </body>
 </html>

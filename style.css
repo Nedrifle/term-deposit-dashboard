@@ -223,3 +223,12 @@ dialog form{padding:22px}
 .overview-profit-month-label{position:absolute;top:100%;left:0;right:0;font-size:11px;padding-top:3px}
 .overview-profit-period{text-align:center;margin-top:24px}
 #overviewProfitSelectedMonth{margin:12px 0 0}
+
+.panel-heading.maturities-heading{flex-direction:row;flex-wrap:wrap;align-items:baseline}
+.maturities-heading span,.maturities-list time,.maturities-list small{color:var(--muted,#64748b)}
+.maturities-list{list-style:none;padding:0;margin:0}
+.maturities-list li{display:grid;grid-template-columns:4.2em minmax(0,1fr) minmax(0,max-content);column-gap:10px;row-gap:2px;padding:8px 0;border-top:1px solid #e1e6ee}
+.maturities-list li span,.maturities-list li strong{overflow-wrap:anywhere}
+.maturities-list strong{text-align:right;font-variant-numeric:tabular-nums}
+.maturities-list small{grid-column:2 / -1}
+.maturities-footer{text-align:right;margin-top:10px}

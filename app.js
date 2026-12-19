@@ -989,6 +989,37 @@ function renderActiveDepositBalances(balances, count, totalYen) {
   }));
 }
 
+function upcomingMaturities(today) {
+  return visibleDeposits()
+    .map(deposit => ({ deposit, days: diffDays(today, deposit.maturityDate) }))
+    .filter(({ days }) => days >= 0 && days < 7)
+    .sort((a, b) => a.days - b.days);
+}
+
+function renderUpcomingMaturities(today) {
+  const actions = {
+    close: "Close Deposit",
+    principal: "Renew Principal",
+    compound: "Renew Principal and Interest",
+  };
+  const rows = upcomingMaturities(today).map(({ deposit, days }) => {
+    const row = document.createElement("li");
+    const date = document.createElement("time");
+    date.dateTime = deposit.maturityDate;
+    date.textContent = days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`;
+    const bank = document.createElement("span");
+    bank.textContent = deposit.bankName;
+    const amount = document.createElement("strong");
+    amount.textContent = formatNative(deposit.principal, deposit.currency);
+    const action = document.createElement("small");
+    action.textContent = actions[deposit.afterMaturity] ?? actions.close;
+    row.append(date, bank, amount, action);
+    return row;
+  });
+  document.querySelector("#upcomingMaturitiesList").replaceChildren(...rows);
+  document.querySelector("#upcomingMaturitiesEmpty").hidden = rows.length > 0;
+}
+
 function renderSummary() {
   renderFxHedgeRatio();
   const today = dateAtMidnight(new Date());
@@ -1042,6 +1073,7 @@ function renderSummary() {
   document.querySelector("#todayInterest").textContent = formatYen(todayNet);
   renderOverviewMonthlyProfit(today);
   renderActiveDepositBalances(currencyBalances, active.length, principalYen);
+  renderUpcomingMaturities(today);
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
 }
