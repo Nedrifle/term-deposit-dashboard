@@ -992,11 +992,7 @@ function renderActiveDepositBalances(balances, count, totalYen) {
 function renderSummary() {
   renderFxHedgeRatio();
   const today = dateAtMidnight(new Date());
-  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
   const todayNet = totalInterestOn(today, true, false);
-  const todayGross = totalInterestOn(today, false);
-  const monthNet = cumulativeInterest(monthStart, today, true, false);
-  const monthGross = cumulativeInterest(monthStart, today, false);
   const active = visibleDeposits().filter(d => isActiveOn(d, today));
   const currencyBalances = activeDepositCurrencyBalances(active);
   const principalYen = currencyBalances.reduce((sum, balance) => sum + balance.yen, 0);
@@ -1044,9 +1040,7 @@ function renderSummary() {
     : "";
   document.querySelector("#fxRateStatus").textContent = `${activeStatus}${maturedStatus}`;
   document.querySelector("#todayInterest").textContent = formatYen(todayNet);
-  document.querySelector("#todayInterestGross").textContent = `(Pre-tax ${formatYen(todayGross)})`;
-  document.querySelector("#monthInterest").textContent = formatYen(monthNet);
-  document.querySelector("#monthInterestGross").textContent = `(Pre-tax ${formatYen(monthGross)})`;
+  renderOverviewMonthlyProfit(today);
   renderActiveDepositBalances(currencyBalances, active.length, principalYen);
   els.activeNavCount.textContent = visibleDeposits().filter(d => !isMaturedOn(d, today)).length;
   els.maturedNavCount.textContent = visibleDeposits().filter(d => isMaturedOn(d, today)).length;
@@ -1906,6 +1900,23 @@ function dailyConfirmedProfit(year, month, currency = "all") {
   });
   const totals = Object.fromEntries(CONFIRMED_PROFIT_SERIES.map(series => [series.key, days.reduce((sum, day) => sum + day.values[series.key], 0)]));
   return { days, averageProfit: monthlyDailyAverage(days), totalProfit: cumulativeProfit, totals };
+}
+
+function renderOverviewMonthlyProfit(today) {
+  const model = dailyConfirmedProfit(today.getFullYear(), today.getMonth() + 1);
+  const rows = CONFIRMED_PROFIT_SERIES.map(({ key, name }) => [name, model.totals[key]]);
+  rows.push(["Total", model.totalProfit]);
+  document.querySelector("#overviewMonthlyProfit").replaceChildren(...rows.map(([name, amount]) => {
+    const row = document.createElement("div");
+    const label = document.createElement("dt");
+    const value = document.createElement("dd");
+    label.textContent = name;
+    value.textContent = formatWholeAmount(amount);
+    if (amount < 0) value.style.color = "#b42318";
+    if (name === "Total") value.style.fontWeight = "700";
+    row.append(label, value);
+    return row;
+  }));
 }
 
 function renderConfirmedProfitChart() {
