@@ -1902,8 +1902,60 @@ function dailyConfirmedProfit(year, month, currency = "all") {
   return { days, averageProfit: monthlyDailyAverage(days), totalProfit: cumulativeProfit, totals };
 }
 
+let overviewProfitMonth;
+
 function renderOverviewMonthlyProfit(today) {
-  const model = dailyConfirmedProfit(today.getFullYear(), today.getMonth() + 1);
+  const months = Array.from({ length: 12 }, (_, index) => {
+    const date = new Date(today.getFullYear(), today.getMonth() + index - 11, 1);
+    return { date, key: profitDateValue(date), model: dailyConfirmedProfit(date.getFullYear(), date.getMonth() + 1) };
+  });
+  if (!months.some(month => month.key === overviewProfitMonth)) overviewProfitMonth = months.at(-1).key;
+  const chart = document.querySelector("#overviewProfitBars");
+  const min = Math.min(0, ...months.map(({ model }) => model.totalProfit));
+  const max = Math.max(0, ...months.map(({ model }) => model.totalProfit));
+  const span = max - min || 1;
+  const y = value => (max - value) / span * 100;
+  const zero = y(0);
+  const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" });
+  chart.style.setProperty("--profit-zero", zero + "%");
+  const axis = document.querySelector("#overviewProfitAxis");
+  axis.replaceChildren(...(max === min ? [0] : min < 0 && max > 0 ? [max, 0, min] : [max, min]).map(amount => {
+    const tick = document.createElement("span");
+    tick.style.top = y(amount) + "%";
+    tick.textContent = formatCompactYen(amount);
+    return tick;
+  }));
+  const buttons = months.map(({ date, key, model }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "overview-profit-month";
+    button.title = monthFormat.format(date) + ": " + formatWholeAmount(model.totalProfit);
+    button.setAttribute("aria-label", button.title);
+    button.setAttribute("aria-pressed", String(key === overviewProfitMonth));
+    const bar = document.createElement("span");
+    bar.className = "overview-profit-bar";
+    if (model.totalProfit < 0) bar.classList.add("negative");
+    bar.style.top = Math.min(zero, y(model.totalProfit)) + "%";
+    bar.style.height = Math.abs(zero - y(model.totalProfit)) + "%";
+    const label = document.createElement("span");
+    label.className = "overview-profit-month-label";
+    label.textContent = String(date.getMonth() + 1);
+    button.append(bar, label);
+    button.addEventListener("click", () => {
+      overviewProfitMonth = key;
+      buttons.forEach((item, index) => item.setAttribute("aria-pressed", String(months[index].key === key)));
+      renderOverviewProfitBreakdown(model, monthFormat.format(date));
+    });
+    return button;
+  });
+  chart.replaceChildren(...buttons);
+  document.querySelector("#overviewProfitPeriod").textContent = monthFormat.format(months[0].date) + " – " + monthFormat.format(months.at(-1).date);
+  const selected = months.find(month => month.key === overviewProfitMonth);
+  renderOverviewProfitBreakdown(selected.model, monthFormat.format(selected.date));
+}
+
+function renderOverviewProfitBreakdown(model, monthLabel) {
+  document.querySelector("#overviewProfitSelectedMonth").textContent = monthLabel;
   const rows = CONFIRMED_PROFIT_SERIES.map(({ key, name }) => [name, model.totals[key]]);
   rows.push(["Total", model.totalProfit]);
   document.querySelector("#overviewMonthlyProfit").replaceChildren(...rows.map(([name, amount]) => {

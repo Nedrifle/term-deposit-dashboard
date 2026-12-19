@@ -209,3 +209,17 @@ dialog form{padding:22px}
 .interest-rows dt{font-weight:700}
 .interest-rows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .interest-rows small{display:block;color:#526174;margin-top:2px}
+
+.overview-profit-chart{display:grid;grid-template-columns:4.5rem minmax(0,1fr);gap:6px;margin:16px 0 0;height:145px}
+.overview-profit-axis,.overview-profit-bars{position:relative}
+.overview-profit-axis span{position:absolute;right:0;transform:translateY(-50%);font-size:11px;white-space:nowrap;color:#526174}
+.overview-profit-bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));border-left:1px solid #a8b4c5}
+.overview-profit-bars::before{content:"";position:absolute;inset-inline:0;top:var(--profit-zero);border-top:1px solid #a8b4c5;pointer-events:none}
+.overview-profit-month{position:relative;padding:0;border:0;background:transparent;min-width:0;color:#344054}
+.overview-profit-month[aria-pressed=true]{background:#eaf1ff}
+.overview-profit-bar{position:absolute;left:20%;right:20%;min-height:2px;background:#5074b1;border-radius:2px}
+.overview-profit-bar.negative{background:#b42318}
+.overview-profit-month[aria-pressed=true] .overview-profit-bar{outline:1px solid #172033}
+.overview-profit-month-label{position:absolute;top:100%;left:0;right:0;font-size:11px;padding-top:3px}
+.overview-profit-period{text-align:center;margin-top:24px}
+#overviewProfitSelectedMonth{margin:12px 0 0}
